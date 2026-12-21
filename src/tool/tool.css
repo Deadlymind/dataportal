@@ -1,0 +1,167 @@
+.dataportal {
+  padding-block: 32px;
+  font-size: 14px;
+  grid-template-columns: 100%;
+}
+.dataportal .dp-head > div,
+.dataportal .dp-caption b,
+.dataportal .dp-actions span {
+  margin-right: auto;
+}
+.dataportal h1 {
+  margin-bottom: 6px;
+}
+.dataportal .dp-grid {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.dataportal .dp-panel {
+  padding: 17px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.dataportal .dp-drop {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: var(--soft);
+  border: 1px dashed color-mix(in srgb, var(--accent) 52%, var(--line));
+  border-radius: 13px;
+  padding: 18px;
+}
+.dataportal .dp-drop > svg {
+  color: var(--accent);
+  width: 28px;
+  height: 28px;
+  margin-bottom: 6px;
+}
+.dataportal .dp-drop p {
+  font-size: 13px;
+  margin: 3px auto 12px;
+}
+.dataportal .btn svg,
+.dataportal .dp-actions svg {
+  height: 17px;
+  width: 17px;
+}
+.dataportal .dp-actions span {
+  font-weight: 650;
+}
+.dataportal .dp-actions span svg {
+  color: var(--accent);
+}
+.dataportal .dp-caption b {
+  overflow-wrap: anywhere;
+}
+.dataportal label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+.dataportal .field {
+  font-weight: 440;
+  display: block;
+}
+.dataportal input[type="color"] {
+  height: 38px;
+  width: 100%;
+  border: 1px solid var(--line);
+  padding: 2px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.dataportal .dp-double {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.dataportal summary {
+  font-weight: 620;
+  cursor: pointer;
+}
+.dataportal .dp-fields {
+  margin-top: 9px;
+  display: grid;
+  gap: 7px;
+  max-height: 145px;
+  overflow: auto;
+}
+.dataportal .dp-fields label {
+  display: flex;
+  gap: 9px;
+  overflow-wrap: anywhere;
+  align-items: center;
+  font-weight: 500;
+}
+.dataportal .dp-panel p {
+  font-size: 13px;
+}
+.dataportal .dp-window {
+  position: sticky;
+  top: 10px;
+  overflow: hidden;
+  padding: 0;
+  background: var(--soft);
+}
+.dataportal .dp-actions {
+  padding: 12px 18px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.dataportal .dp-actions .btn[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--soft);
+}
+.dataportal iframe {
+  display: block;
+  width: 100%;
+  height: clamp(560px, calc(100dvh - 125px), 950px);
+  margin: auto;
+  background: white;
+}
+.dataportal dialog {
+  width: min(94vw, 540px);
+  padding: 22px;
+  border-radius: 18px;
+}
+.dataportal dialog p {
+  margin: 9px 0 14px;
+}
+.dataportal dialog textarea {
+  font-family: var(--mono);
+  margin-bottom: 14px;
+}
+.dataportal .dp-full {
+  height: 95dvh;
+  width: 96vw;
+  padding: 10px;
+}
+.dataportal .dp-full iframe {
+  margin-top: 10px;
+  height: calc(100% - 50px);
+}
+@media (max-width: 800px) {
+  .dataportal .dp-grid {
+    grid-template-columns: 100%;
+  }
+  .dataportal .dp-window {
+    position: static;
+  }
+  .dataportal .dp-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dataportal .dp-drop,
+  .dataportal .dp-caption,
+  .dataportal .dp-double {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 550px) {
+  .dataportal .dp-panel {
+    grid-template-columns: 100%;
+  }
+}
