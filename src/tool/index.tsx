@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Download,
   FileSpreadsheet,
@@ -12,7 +12,12 @@ import {
   X,
 } from "lucide-react";
 import type { WorkBook } from "xlsx";
+import { plural, t } from "../i18n";
+import { useLocale } from "../use-locale";
 import {
+  DataError,
+  displayCell,
+  displayHeaders,
   publishedRows,
   defaults,
   generate,
@@ -24,10 +29,43 @@ import { download } from "./files";
 import { decodeText, getSheet, parseText, readBook, visibleSheets } from "./imports";
 import "./tool.css";
 
+function usePreviewSession(edits: Partial<Settings>) {
+  const ref = useRef<HTMLIFrameElement>(null);
+  const session = useRef<{ port: MessagePort; controls: unknown } | null>(null);
+  useEffect(() => {
+    const frame = ref.current;
+    if (!frame) return;
+    // Keep the controls across language changes only. Replacing the sheet
+    // or changing an editor setting starts a fresh preview as before.
+    function connect() {
+      const target = frame?.contentWindow;
+      if (!target) return;
+      const { port1, port2 } = new MessageChannel();
+      const previous = session.current;
+      previous?.port.close();
+      const next = { port: port1, controls: previous?.controls };
+      session.current = next;
+      port1.onmessage = (event) => { next.controls = event.data; };
+      // A sandbox without allow-same-origin has an opaque origin.
+      target.postMessage("dataportal-preview", "*", [port2]);
+      if (next.controls) port1.postMessage(next.controls);
+    }
+    frame.addEventListener("load", connect);
+    connect();
+    return () => {
+      frame.removeEventListener("load", connect);
+      session.current?.port.close();
+      session.current = null;
+    };
+  }, [edits]);
+  return ref;
+}
+
 export default function DataPortal() {
+  const lang = useLocale();
   const [sheet, update] = useState(sample),
-    [opt, set] = useState(() => defaults(sample)),
-    [source, name] = useState("Sample · City guide"),
+    [edits, set] = useState<Partial<Settings>>({}),
+    [source, name] = useState(""),
     [mobile, resize] = useState(false),
     [pasted, edit] = useState(""),
     [separator, setSeparator] = useState(""),
@@ -38,27 +76,42 @@ export default function DataPortal() {
   const open = useRef<HTMLInputElement>(null),
     pasteDialog = useRef<HTMLDialogElement>(null),
     preview = useRef<HTMLDialogElement>(null);
-  const markup = useMemo(() => generate(sheet, opt), [sheet, opt]);
+  // Only untouched defaults should follow a language change. An explicit edit
+  // (including clearing a field) always takes priority over a translated value.
+  const opt = useMemo(() => ({ ...defaults(sheet), ...edits }), [sheet, edits, lang]);
+  const headers = useMemo(() => displayHeaders(sheet), [sheet, lang]);
+  const markup = useMemo(() => generate(sheet, opt, true), [sheet, opt, lang]);
+  const inlineFrame = usePreviewSession(edits);
+  const fullFrame = usePreviewSession(edits);
   const count = useMemo(() => publishedRows(sheet, opt).length, [sheet, opt]);
   const publishColumn = opt.publish?.column;
-  const values = useMemo(
-    () => publishColumn === undefined ? [] :
-      Array.from(new Set(sheet.rows.map(row => row[publishColumn]))).sort(),
-    [sheet, publishColumn],
-  );
+  const values = useMemo(() => {
+    if (publishColumn === undefined) return [];
+    const values = new Set(sheet.rows.map((row) => row[publishColumn]));
+    const compare = new Intl.Collator(lang, { numeric: true }).compare;
+    return Array.from(values, (value) => ({
+      value,
+      label: value ? displayCell(sheet, publishColumn, value) : t("(Blank)"),
+    })).sort((a, b) => compare(a.label, b.label));
+  }, [sheet, publishColumn, lang]);
+  const delimiter = separator || ",";
+  const pasteExample = [
+    [t("Name"), t("Category"), t("City")],
+    [t("Juniper"), t("Books"), t("Bristol")],
+  ].map((row) => row.join(delimiter)).join("\n");
   function amend(v: Partial<Settings>) {
-    set({ ...opt, ...v });
+    set((previous) => ({ ...previous, ...v }));
   }
   function load(
     data: Sheet,
-    fileName: string,
+    fileName = "",
     savedBook?: WorkBook,
     selected = "",
   ) {
     update(data);
     store(savedBook);
     choose(selected);
-    set(defaults(data, data === sample ? "City guide" : "Directory"));
+    set({});
     name(fileName);
     warn("");
     edit("");
@@ -73,16 +126,16 @@ export default function DataPortal() {
         (file && file.size > 8 * 1024 * 1024) ||
         (!file && pasted.length > 2000000)
       )
-        throw Error(
+        throw new DataError(
           "Choose a file under 8 MB or paste up to 2 million characters.",
         );
       if (!file) {
-        load(parseText(pasted, separator), "Pasted data");
+        load(parseText(pasted, separator));
         return;
       }
       if (!/\.(csv|txt|tsv|tab|xlsx|xls|xlsm|ods)$/i.test(file.name))
-        throw Error("Choose a CSV, TSV, TXT, Excel or ODS file.");
-      if (!file.size) throw Error("That file is empty.");
+        throw new DataError("Choose a CSV, TSV, TXT, Excel or ODS file.");
+      if (!file.size) throw new DataError("That file is empty.");
       const buffer = await file.arrayBuffer();
       if (/\.(csv|tsv|tab|txt)$/i.test(file.name)) {
         const delimiter = /\.(tsv|tab)$/i.test(file.name) ? "\t" : "";
@@ -91,7 +144,7 @@ export default function DataPortal() {
       }
       const workbook = await readBook(buffer);
       const visible = visibleSheets(workbook);
-      if (!visible.length) throw Error("No visible sheets found.");
+      if (!visible.length) throw new DataError("No visible sheets found.");
       let problem: unknown;
       for (const title of visible) {
         try {
@@ -105,7 +158,7 @@ export default function DataPortal() {
       throw problem;
     } catch (e) {
       warn(
-        e instanceof Error
+        e instanceof DataError
           ? e.message
           : "Could not read this data. Try a UTF-8 CSV file.",
       );
@@ -125,7 +178,7 @@ export default function DataPortal() {
   }
   const choices = opt.visible.map((i) => (
     <option value={i} key={i} data-user-content="">
-      {sheet.headers[i]}
+      {headers[i]}
     </option>
   ));
   return (
@@ -158,7 +211,7 @@ export default function DataPortal() {
             type="button"
             className="btn primary"
             disabled={pending || count === 0}
-            onClick={() => download("directory.html", markup)}
+            onClick={() => download("directory.html", generate(sheet, opt))}
           >
             <Download />
             Export HTML
@@ -206,10 +259,14 @@ export default function DataPortal() {
             </div>
           </div>
           {pending && <p role="status">Reading your spreadsheet…</p>}
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert" translate="no">{t(error)}</p>}
           <div className="row dp-caption">
-            <b data-user-content={sheet === sample || source === "Pasted data" ? undefined : ""}>{source}</b>
-            <span className="muted">{sheet.rows.length} rows</span>
+            <b translate="no" dir="auto">
+              {source || (sheet === sample ? t("Sample · City guide") : t("Pasted data"))}
+            </b>
+            <span className="muted" translate="no">
+              {plural(sheet.rows.length, "{count} row", "{count} rows")}
+            </span>
           </div>
           {book && visibleSheets(book).length > 1 && (
             <label>
@@ -225,7 +282,7 @@ export default function DataPortal() {
                     load(await getSheet(book, n), source, book, n);
                   } catch (err) {
                     warn(
-                      err instanceof Error
+                      err instanceof DataError
                         ? err.message
                         : "Could not open worksheet.",
                     );
@@ -249,6 +306,7 @@ export default function DataPortal() {
             Website title
             <input
               className="field"
+              dir="auto"
               value={opt.title}
               placeholder="Directory"
               onChange={(e) => amend({ title: e.target.value })}
@@ -259,6 +317,7 @@ export default function DataPortal() {
             <textarea
               className="field"
               rows={2}
+              dir="auto"
               value={opt.summary}
               onChange={(e) => amend({ summary: e.target.value })}
             />
@@ -329,7 +388,7 @@ export default function DataPortal() {
                 }}
               >
                 <option value="-1">All rows</option>
-                {sheet.headers.map((h, i) => <option key={h} value={i} data-user-content="">{h}</option>)}
+                {headers.map((h, i) => <option key={i} value={i} data-user-content="">{h}</option>)}
               </select>
             </label>
           </div>
@@ -341,13 +400,17 @@ export default function DataPortal() {
                 value={opt.publish.value}
                 onChange={e => amend({ publish: { column: Number(publishColumn), value: e.target.value } })}
               >
-                {values.map(v => <option key={v} value={v} data-user-content={v ? "" : undefined}>{v || "(Blank)"}</option>)}
+                {values.map(({ value, label }) => (
+                  <option key={value} value={value} translate="no">{label}</option>
+                ))}
               </select>
             </label>
           )}
           <details open>
-            <summary>
-              Published columns · {opt.visible.length} of {sheet.headers.length}
+            <summary translate="no">
+              {t("Published columns · {shown} of {total}", {
+                shown: opt.visible.length, total: headers.length,
+              })}
             </summary>
             <div className="row">
               <button type="button" className="btn" disabled={opt.visible.length === 1}
@@ -360,7 +423,7 @@ export default function DataPortal() {
               </button>
             </div>
             <div className="dp-fields">
-              {sheet.headers.map((h, i) => (
+              {headers.map((h, i) => (
                 <label key={i}>
                   <input
                     type="checkbox"
@@ -374,7 +437,10 @@ export default function DataPortal() {
             </div>
           </details>
           <p className="muted">
-            <strong aria-live="polite">{count} of {sheet.rows.length} rows will be published. </strong>
+            <strong aria-live="polite" translate="no">
+              {plural(sheet.rows.length, "{shown} of {count} row will be published.",
+                "{shown} of {count} rows will be published.", { shown: count })}
+            </strong>
             Preview searches and filters only change the view. Uncheck private columns before sharing.
             {count === 0 && " Select a column with data or change the row selection to export."}
           </p>
@@ -382,7 +448,7 @@ export default function DataPortal() {
             type="button"
             className="btn"
             disabled={pending}
-            onClick={() => load(sample, "Sample · City guide")}
+            onClick={() => load(sample)}
           >
             Use sample data
           </button>
@@ -414,7 +480,9 @@ export default function DataPortal() {
             </button>
           </div>
           <iframe
-            title="Directory preview"
+            ref={inlineFrame}
+            translate="no"
+            title={t("Directory preview")}
             className={mobile ? "dp-phone" : undefined}
             style={{ maxWidth: mobile ? 375 : undefined }}
             sandbox="allow-scripts"
@@ -440,12 +508,14 @@ export default function DataPortal() {
         <textarea
           className="field"
           rows={8}
-          aria-label="Spreadsheet data"
-          placeholder={"Name,Category,City\nJuniper,Books,Bristol"}
+          translate="no"
+          dir="auto"
+          aria-label={t("Spreadsheet data")}
+          placeholder={pasteExample}
           value={pasted}
           onChange={(e) => edit(e.target.value)}
         />
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert" translate="no">{t(error)}</p>}
         <div className="row">
           <button
             type="button"
@@ -474,7 +544,9 @@ export default function DataPortal() {
           Close preview
         </button>
         <iframe
-          title="Full directory"
+          ref={fullFrame}
+          translate="no"
+          title={t("Full directory")}
           loading="lazy"
           sandbox="allow-scripts"
           srcDoc={markup}
