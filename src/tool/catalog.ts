@@ -8,6 +8,8 @@ export type Settings = {
   category: number;
   visible: number[];
   mode: "cards" | "table";
+  pageSize: number;
+  publish?: { column: number; value: string };
 };
 export const sample: Sheet = {
   headers: ["Place", "Category", "Neighbourhood", "Best for", "Opens"],
@@ -32,18 +34,19 @@ export function convert(lines: unknown[][]): Sheet {
     .filter((r) => r.some(Boolean));
   if (data.length < 2)
     throw Error("Include a header row and at least one row of data.");
-  const width = data.reduce((v, row) => Math.max(v, row.length), 0);
+  let width = data.reduce((v, row) => Math.max(v, row.length), 0);
   if (data.length > 10001 || width > 80 || width * data.length > 300000)
     throw Error(
       "Limit a worksheet to 10,000 rows, 80 columns and 300,000 cells.",
     );
+  while (width > 1 && data.every((row) => !row[width - 1])) width--;
   const seen = new Set<string>();
   const headers = Array.from({ length: width }, (_, i) => {
     const base = data[0][i] || "Column " + (i + 1);
     let name = base,
       n = 2;
-    while (seen.has(name)) name = base + " (" + n++ + ")";
-    seen.add(name);
+    while (seen.has(name.toLowerCase())) name = base + " (" + n++ + ")";
+    seen.add(name.toLowerCase());
     return name;
   });
   return {
@@ -63,12 +66,19 @@ export function defaults(sheet: Sheet, title = "City guide"): Settings {
     category: sheet.headers.length > 1 ? 1 : -1,
     visible: sheet.headers.map((_, i) => i),
     mode: "cards",
+    pageSize: 12,
   };
+}
+export function publishedRows(s: Sheet, c: Settings) {
+  const rule = c.publish;
+  return s.rows.filter(row =>
+    (!rule || row[rule.column] === rule.value) && c.visible.some(i => row[i]),
+  );
 }
 export function project(s: Sheet, c: Settings) {
   return {
     headers: c.visible.map((i) => s.headers[i]),
-    rows: s.rows.map((row) => c.visible.map((i) => row[i])),
+    rows: publishedRows(s, c).map((row) => c.visible.map((i) => row[i])),
     primary: c.visible.indexOf(c.primary),
     category: c.visible.indexOf(c.category),
   };
@@ -77,14 +87,16 @@ export function generate(s: Sheet, c: Settings) {
   if (
     !/^#[a-f0-9]{6}$/i.test(c.accent) ||
     !c.visible.includes(c.primary) ||
+    ![6, 12, 24, 48].includes(c.pageSize) ||
     !["table", "cards"].includes(c.mode)
   )
     throw Error("Check the title column and colour.");
-  return `<!doctype html><html lang="en"><head><title>${html(c.title)}</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  const title = html(c.title.trim() || "Directory");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title><meta name="viewport" content="width=device-width,initial-scale=1">
  <style>
  *{box-sizing:border-box}body{margin:0;background:#f6f7f4;color:#192323;font:14px/1.45 system-ui;--accent:${c.accent};overflow-wrap:anywhere}
  main{width:min(1140px,93%);margin:auto;padding:clamp(16px,3.5vw,48px) 0}
- header{background:color-mix(in srgb,var(--accent) 60%,#102021);border-radius:17px;position:relative;overflow:hidden;isolation:isolate;padding:clamp(18px,4vw,42px);color:white}
+ header{background:#173734;background:color-mix(in srgb,var(--accent) 36%,#102021);border-radius:17px;position:relative;overflow:hidden;isolation:isolate;padding:clamp(18px,4vw,42px);color:white}
  header:after,header:before{content:'';position:absolute;right:2%;top:-62%;width:28%;aspect-ratio:1;border:30px solid #ffffff15;border-radius:50%;z-index:-1}
  header:before{right:-6%;top:18%;border:40px solid #ffffff14}
  h1{font:500 clamp(30px,5vw,60px)/1.06 Georgia,serif;letter-spacing:-.045em;margin:0 0 6px}
@@ -104,14 +116,17 @@ export function generate(s: Sheet, c: Settings) {
  .table{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;background:white}
  th,td{padding:12px 15px;min-width:115px;border-bottom:1px solid #e5e9e6}th{background:#e8ede9}
  footer{justify-content:center}#empty{padding:70px 8px;text-align:center}
+ dd,td,header p{white-space:pre-wrap}th,td{max-width:36ch}
+ @media(max-width:500px){input,select{font-size:16px}input{flex-basis:100%}select{flex-basis:90px}button{min-height:44px}}
  </style></head><body><main>
- <header><h1>${html(c.title)}</h1><p>${html(c.summary)}</p></header>
+ <header><h1>${title}</h1><p>${html(c.summary)}</p></header>
  <form><input type="search" id="term" aria-label="Search all fields" placeholder="Search the collection…"><select id="filter" aria-label="Filter"></select><select id="order" aria-label="Sort by"><option value="">Original order</option></select><button type="reset">Clear</button></form>
  <nav><span aria-live="polite" id="count"></span><button id="cards">Cards</button><button id="table">Table</button></nav>
  <div id="results"></div><p id="empty" hidden>No matches. Try another search or clear the filters.</p>
  <footer><button id="prev">← Previous</button><span id="page"></span><button id="next">Next →</button></footer>
  </main><script>
  const {headers,rows,primary,category}=${payload(project(s, c))},id=s=>document.getElementById(s),filter=id('filter'),term=id('term'),order=id('order'),results=id('results');
+ const size=${c.pageSize};
  let mode='${c.mode}',page=0;
  const compare=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'}).compare;
  function el(node,text=''){const e=document.createElement(node);e.textContent=text;return e}
@@ -130,13 +145,13 @@ export function generate(s: Sheet, c: Settings) {
  });
  if(sort)found.sort((a,b)=>Math.sign(sort)*compare(a[index],b[index]));
  id('count').textContent=found.length+' of '+rows.length+' records';id('empty').hidden=found.length>0;
- const total=Math.max(1,Math.ceil(found.length/12));page=Math.min(page,total-1);
+ const total=Math.max(1,Math.ceil(found.length/size));page=Math.min(page,total-1);
  id('page').textContent=(page+1)+' / '+total;id('prev').disabled=page===0;id('next').disabled=page+1===total;
  results.className=mode;results.replaceChildren();id('cards').setAttribute('aria-pressed',String(mode==='cards'));id('table').setAttribute('aria-pressed',String(mode==='table'));
- const visible=found.slice(page*12,page*12+12);
+ const visible=found.slice(page*size,page*size+size);
  if(mode==='cards'){
  for(const row of visible){
- const article=el('article'),top=el('section'),heading=row[primary]||'Untitled',icon=el('i',Array.from(heading)[0].toUpperCase());
+ const article=el('article'),top=el('section'),heading=row[primary]||'Untitled',icon=el('i',String.fromCodePoint(heading.codePointAt(0)).toUpperCase());
  icon.style.background=['#eedbd2','#d5e6ee','#dfedbc','#f6deb0','#e5daf4'][heading.codePointAt(0)%5];icon.setAttribute('aria-hidden','true');
  top.append(icon);if(category!==-1&&row[category])top.append(el('b',row[category]));
  article.append(top,el('h2',heading));const details=el('dl');

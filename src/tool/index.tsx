@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import type { WorkBook } from "xlsx";
 import {
-  convert,
+  publishedRows,
   defaults,
   generate,
   sample,
@@ -21,38 +21,16 @@ import {
   type Sheet,
 } from "./catalog";
 import { download } from "./files";
+import { decodeText, getSheet, parseText, readBook, visibleSheets } from "./imports";
 import "./tool.css";
 
-async function getSheet(book: WorkBook, name: string) {
-  const { utils } = await import("xlsx");
-  const worksheet = book.Sheets[name],
-    range = worksheet?.["!ref"];
-  if (!range) throw Error("That sheet is empty. Choose a different worksheet.");
-  const { s, e } = utils.decode_range(range);
-  if (
-    e.r - s.r >= 10001 ||
-    e.c - s.c >= 80 ||
-    (e.r - s.r + 1) * (e.c - s.c + 1) > 300000
-  )
-    throw Error(
-      "Use a sheet with up to 10,000 records, 80 columns and 300,000 cells.",
-    );
-  return convert(
-    utils.sheet_to_json<unknown[]>(worksheet, {
-      header: 1,
-      defval: "",
-      raw: false,
-      blankrows: false,
-      skipHidden: true,
-    }),
-  );
-}
 export default function DataPortal() {
   const [sheet, update] = useState(sample),
     [opt, set] = useState(() => defaults(sample)),
     [source, name] = useState("Sample · City guide"),
     [mobile, resize] = useState(false),
     [pasted, edit] = useState(""),
+    [separator, setSeparator] = useState(""),
     [error, warn] = useState(""),
     [pending, loading] = useState(false),
     [book, store] = useState<WorkBook>(),
@@ -61,6 +39,13 @@ export default function DataPortal() {
     pasteDialog = useRef<HTMLDialogElement>(null),
     preview = useRef<HTMLDialogElement>(null);
   const markup = useMemo(() => generate(sheet, opt), [sheet, opt]);
+  const count = useMemo(() => publishedRows(sheet, opt).length, [sheet, opt]);
+  const publishColumn = opt.publish?.column;
+  const values = useMemo(
+    () => publishColumn === undefined ? [] :
+      Array.from(new Set(sheet.rows.map(row => row[publishColumn]))).sort(),
+    [sheet, publishColumn],
+  );
   function amend(v: Partial<Settings>) {
     set({ ...opt, ...v });
   }
@@ -73,7 +58,7 @@ export default function DataPortal() {
     update(data);
     store(savedBook);
     choose(selected);
-    set(defaults(data, fileName.split(/\.[^.]+$/)[0]));
+    set(defaults(data, data === sample ? "City guide" : "Directory"));
     name(fileName);
     warn("");
     edit("");
@@ -91,29 +76,27 @@ export default function DataPortal() {
         throw Error(
           "Choose a file under 8 MB or paste up to 2 million characters.",
         );
-      const { read: parse } = await import("xlsx");
-      const csv = !file || /\.(csv|tsv|txt)$/i.test(file.name);
-      const data = file
-        ? csv
-          ? await file.text()
-          : await file.arrayBuffer()
-        : pasted;
-      const workbook = parse(data, {
-        type: csv ? "string" : "array",
-        raw: true,
-        cellHTML: false,
-        cellStyles: true,
-        cellFormula: false,
-      });
-      const visible = workbook.SheetNames.filter(
-        (_, i) => !workbook.Workbook?.Sheets?.[i]?.Hidden,
-      );
+      if (!file) {
+        load(parseText(pasted, separator), "Pasted data");
+        return;
+      }
+      if (!/\.(csv|txt|tsv|tab|xlsx|xls|xlsm|ods)$/i.test(file.name))
+        throw Error("Choose a CSV, TSV, TXT, Excel or ODS file.");
+      if (!file.size) throw Error("That file is empty.");
+      const buffer = await file.arrayBuffer();
+      if (/\.(csv|tsv|tab|txt)$/i.test(file.name)) {
+        const delimiter = /\.(tsv|tab)$/i.test(file.name) ? "\t" : "";
+        load(parseText(decodeText(buffer), delimiter), file.name);
+        return;
+      }
+      const workbook = await readBook(buffer);
+      const visible = visibleSheets(workbook);
       if (!visible.length) throw Error("No visible sheets found.");
       let problem: unknown;
       for (const title of visible) {
         try {
           const groups = await getSheet(workbook, title);
-          load(groups, file?.name || "Pasted data", workbook, title);
+          load(groups, file.name, workbook, title);
           return;
         } catch (e) {
           problem = e;
@@ -141,7 +124,7 @@ export default function DataPortal() {
     });
   }
   const choices = opt.visible.map((i) => (
-    <option value={i} key={i}>
+    <option value={i} key={i} data-user-content="">
       {sheet.headers[i]}
     </option>
   ));
@@ -151,7 +134,7 @@ export default function DataPortal() {
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
-        void read(e.dataTransfer.files[0]);
+        if (e.dataTransfer.files.length) void read(e.dataTransfer.files[0]);
       }}
     >
       <div className="row dp-head">
@@ -161,22 +144,26 @@ export default function DataPortal() {
             Build a searchable directory from a table. No server required.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => preview.current?.showModal()}
-        >
-          <Eye />
-          Preview site
-        </button>
-        <button
-          type="button"
-          className="btn primary"
-          onClick={() => download("directory.html", markup)}
-        >
-          <Download />
-          Export HTML
-        </button>
+        <div className="row dp-head-actions">
+          <button
+            type="button"
+            className="btn"
+            disabled={pending}
+            onClick={() => preview.current?.showModal()}
+          >
+            <Eye />
+            Preview site
+          </button>
+          <button
+            type="button"
+            className="btn primary"
+            disabled={pending || count === 0}
+            onClick={() => download("directory.html", markup)}
+          >
+            <Download />
+            Export HTML
+          </button>
+        </div>
       </div>
       <div className="dp-grid">
         <section className="panel stack dp-panel">
@@ -184,10 +171,10 @@ export default function DataPortal() {
             <input
               type="file"
               hidden
-              accept=".csv,.txt,.tsv,.xlsx,.xls,.ods"
+              accept=".csv,.txt,.tsv,.tab,.xlsx,.xlsm,.xls,.ods"
               ref={open}
               onChange={(e) => {
-                void read(e.target.files?.[0]);
+                if (e.target.files?.length) void read(e.target.files[0]);
                 e.target.value = "";
               }}
             />
@@ -221,17 +208,19 @@ export default function DataPortal() {
           {pending && <p role="status">Reading your spreadsheet…</p>}
           {error && <p role="alert">{error}</p>}
           <div className="row dp-caption">
-            <b>{source}</b>
+            <b data-user-content={sheet === sample || source === "Pasted data" ? undefined : ""}>{source}</b>
             <span className="muted">{sheet.rows.length} rows</span>
           </div>
-          {book && book.SheetNames.length > 1 && (
+          {book && visibleSheets(book).length > 1 && (
             <label>
               Worksheet
               <select
                 className="field"
                 value={sheetName}
+                disabled={pending}
                 onChange={async (e) => {
                   const n = e.target.value;
+                  loading(true);
                   try {
                     load(await getSheet(book, n), source, book, n);
                   } catch (err) {
@@ -240,22 +229,28 @@ export default function DataPortal() {
                         ? err.message
                         : "Could not open worksheet.",
                     );
+                  } finally {
+                    loading(false);
                   }
                 }}
               >
-                {book.SheetNames.map((v, i) =>
-                  book.Workbook?.Sheets?.[i]?.Hidden ? null : (
-                    <option key={i}>{v}</option>
-                  ),
-                )}
+                {visibleSheets(book).map(v => (
+                  <option key={v} value={v} data-user-content="">{v}</option>
+                ))}
               </select>
             </label>
+          )}
+          {book && (
+            <p className="muted">
+              Check for hidden data, especially in XLS and ODS files. Changing worksheets resets publication settings.
+            </p>
           )}
           <label>
             Website title
             <input
               className="field"
               value={opt.title}
+              placeholder="Directory"
               onChange={(e) => amend({ title: e.target.value })}
             />
           </label>
@@ -317,11 +312,53 @@ export default function DataPortal() {
                 onChange={(e) => amend({ accent: e.target.value })}
               />
             </label>
+            <label>
+              Rows per page
+              <select className="field" value={opt.pageSize} onChange={e => amend({ pageSize: +e.target.value })}>
+                {[6, 12, 24, 48].map(n => <option key={n}>{n}</option>)}
+              </select>
+            </label>
+            <label>
+              Publish rows
+              <select
+                className="field"
+                value={publishColumn ?? -1}
+                onChange={e => {
+                  const column = +e.target.value;
+                  amend({ publish: column === -1 ? undefined : { column, value: sheet.rows[0][column] } });
+                }}
+              >
+                <option value="-1">All rows</option>
+                {sheet.headers.map((h, i) => <option key={h} value={i} data-user-content="">{h}</option>)}
+              </select>
+            </label>
           </div>
+          {opt.publish && (
+            <label>
+              Exact value
+              <select
+                className="field"
+                value={opt.publish.value}
+                onChange={e => amend({ publish: { column: Number(publishColumn), value: e.target.value } })}
+              >
+                {values.map(v => <option key={v} value={v} data-user-content={v ? "" : undefined}>{v || "(Blank)"}</option>)}
+              </select>
+            </label>
+          )}
           <details open>
             <summary>
               Published columns · {opt.visible.length} of {sheet.headers.length}
             </summary>
+            <div className="row">
+              <button type="button" className="btn" disabled={opt.visible.length === 1}
+                onClick={() => amend({ visible: [opt.primary], category: -1 })}>
+                Title only
+              </button>
+              <button type="button" className="btn" disabled={opt.visible.length === sheet.headers.length}
+                onClick={() => amend({ visible: sheet.headers.map((_, i) => i) })}>
+                All columns
+              </button>
+            </div>
             <div className="dp-fields">
               {sheet.headers.map((h, i) => (
                 <label key={i}>
@@ -331,23 +368,21 @@ export default function DataPortal() {
                     checked={opt.visible.includes(i)}
                     onChange={() => toggle(i)}
                   />
-                  <span>{h}</span>
+                  <span data-user-content="">{h}</span>
                 </label>
               ))}
             </div>
           </details>
           <p className="muted">
-            Every row in the selected columns is included in the download, even
-            if filtered out in the preview. Uncheck private columns before
-            sharing.
+            <strong aria-live="polite">{count} of {sheet.rows.length} rows will be published. </strong>
+            Preview searches and filters only change the view. Uncheck private columns before sharing.
+            {count === 0 && " Select a column with data or change the row selection to export."}
           </p>
           <button
             type="button"
             className="btn"
-            onClick={() => {
-              load(sample, "Sample · City guide");
-              set(defaults(sample));
-            }}
+            disabled={pending}
+            onClick={() => load(sample, "Sample · City guide")}
           >
             Use sample data
           </button>
@@ -363,12 +398,14 @@ export default function DataPortal() {
               onClick={() => resize(false)}
               aria-pressed={!mobile}
               aria-label="Desktop preview"
+              title="Fit preview to available width"
             >
               <Monitor />
             </button>
             <button
               type="button"
               aria-label="Mobile preview"
+              title="Mobile preview"
               className="btn"
               aria-pressed={mobile}
               onClick={() => resize(true)}
@@ -378,18 +415,28 @@ export default function DataPortal() {
           </div>
           <iframe
             title="Directory preview"
+            className={mobile ? "dp-phone" : undefined}
             style={{ maxWidth: mobile ? 375 : undefined }}
             sandbox="allow-scripts"
             srcDoc={markup}
           />
         </div>
       </div>
-      <dialog aria-label="Paste cells" ref={pasteDialog}>
+      <dialog aria-label="Paste cells" ref={pasteDialog} onClose={() => warn("")}>
         <h2>Paste a table</h2>
         <p className="muted">
-          Include headings in the first row. Separate columns with commas or
-          tabs.
+          Put headings in the first row. Paste up to 2 million characters.
         </p>
+        <label>
+          Separator
+          <select className="field" value={separator} onChange={e => setSeparator(e.target.value)}>
+            <option value="">Auto-detect</option>
+            <option value=",">Comma</option>
+            <option value={"\t"}>Tab</option>
+            <option value=";">Semicolon</option>
+            <option value="|">Pipe</option>
+          </select>
+        </label>
         <textarea
           className="field"
           rows={8}
