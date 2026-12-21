@@ -43,6 +43,7 @@ async function getSheet(book: WorkBook, name: string) {
       defval: "",
       raw: false,
       blankrows: false,
+      skipHidden: true,
     }),
   );
 }
@@ -101,6 +102,7 @@ export default function DataPortal() {
         type: csv ? "string" : "array",
         raw: true,
         cellHTML: false,
+        cellStyles: true,
         cellFormula: false,
       });
       const visible = workbook.SheetNames.filter(
