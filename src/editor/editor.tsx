@@ -71,8 +71,8 @@ export function Editor() {
     { id: "search", title: t("Search the page"), group: view, keys: "/", run: () => screen.current?.search(), when: door === "page" },
     { id: "door", title: door === "page" ? t("Show the table") : t("Show the page"), group: view, keys: "mod+e", run: () => setDoor(door === "page" ? "cells" : "page") },
     { id: "columns", title: t("Columns"), group: view, run: () => setDrawer("columns") },
-    { id: "style", title: t("Page"), group: view, run: () => setDrawer("page") },
-    { id: "table", title: t("Table"), group: view, run: () => setDrawer("table") },
+    { id: "style", title: t("Design"), group: view, run: () => setDrawer("page") },
+    { id: "table", title: t("Data"), group: view, run: () => setDrawer("table") },
     { id: "phone", title: t("Mobile preview"), group: view, run: () => setDevice("phone"), when: door === "page" && device !== "phone" },
     { id: "desktop", title: t("Desktop preview"), group: view, run: () => setDevice("desktop"), when: door === "page" && device !== "desktop" },
     { id: "whole", title: t("Preview site"), group: view, run: () => setWhole(true), when: door === "page" },
@@ -82,8 +82,8 @@ export function Editor() {
   const hidden = project.settings.slots.filter(({ role }) => role === "hidden").length;
   const drawers: { id: Drawer; name: string; note: string; inside: () => ReactNode }[] = [
     { id: "columns", name: t("Columns"), note: hidden ? plural(hidden, "{count} hidden", "{count} hidden") : String(project.sheet.headers.length), inside: () => <Columns bench={bench} lit={lit} onLit={setLit} /> },
-    { id: "page", name: t("Page"), note: t({ index: "Index cards", exhibition: "Exhibition", ledger: "Ledger" }[project.settings.look]), inside: () => <StyleDrawer bench={bench} /> },
-    { id: "table", name: t("Table"), note: plural(page.data.rows.length, "{count} row", "{count} rows"), inside: () => <TableDrawer bench={bench} onOpen={intake.pick} onPaste={() => setPasting(true)} /> },
+    { id: "page", name: t("Design"), note: t({ index: "Index cards", exhibition: "Exhibition", ledger: "Ledger" }[project.settings.look]), inside: () => <StyleDrawer bench={bench} /> },
+    { id: "table", name: t("Data"), note: plural(page.data.rows.length, "{count} row", "{count} rows"), inside: () => <TableDrawer bench={bench} onOpen={intake.pick} onPaste={() => setPasting(true)} /> },
   ];
   const tool = (label: string, run: () => void, can: boolean, icon: ReactNode) => (
     <button type="button" aria-label={label} title={label} disabled={!can} onClick={run}>

@@ -1,6 +1,7 @@
 // Puts the letters of this site into the finished page, so that it looks the
 // same on every device. Only the alphabets that the page needs come along.
 import { facesFor } from "./faces";
+import type { PortalPage } from "./types";
 
 const files = new Map<string, Promise<string>>();
 
@@ -50,13 +51,13 @@ function* facesOf(family: string): Generator<CSSFontFaceRule> {
   }
 }
 
-/** The style rules with the letters inside, for a page with this text in this language. */
-export async function lettersFor(text: string, lang: string): Promise<string> {
+/** The style rules with the letters inside, for everything that stands on this page. */
+export async function lettersFor({ data, labels, options }: PortalPage): Promise<string> {
   const used = new Set<number>();
-  for (const sign of text) used.add(sign.codePointAt(0) ?? 0);
+  for (const sign of JSON.stringify([data.rows, data.columns.map(({ name }) => name), labels, options.title, options.summary])) used.add(sign.codePointAt(0) ?? 0);
   const page = getComputedStyle(document.documentElement);
   const rules = new Map<string, Promise<string>>();
-  for (const stack of Object.values(facesFor(lang))) {
+  for (const stack of Object.values(facesFor(data.lang))) {
     // A letter comes from the first typeface that has it. The next one only has to bring what is left.
     const left = new Set(used);
     for (const { name, variable } of stack) {

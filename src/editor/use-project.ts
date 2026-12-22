@@ -265,9 +265,7 @@ export function useProject() {
   const page = useMemo(() => buildPage({ sheet: project.sheet, settings: project.settings, picture: pictureOf(project), fresh: project.fresh }, lang, rtl(), pageLabels()), [project, lang]);
   const write = useCallback(async () => {
     const [{ finish }, { lettersFor }] = await Promise.all([import("@/portal/generate"), import("@/portal/letters")]);
-    const { data, labels, options } = page;
-    const letters = options.letters ? await lettersFor(JSON.stringify([data.rows, data.columns.map(({ name }) => name), labels, options.title, options.summary]), data.lang) : "";
-    return finish(page, letters);
+    return finish(page, page.options.letters ? await lettersFor(page) : "");
   }, [page]);
   // How heavy the file is right now. It is written for this, so the number is the true one.
   const [weight, setWeight] = useState(0);

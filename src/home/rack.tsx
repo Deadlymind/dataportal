@@ -71,7 +71,7 @@ export function Rack({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
           </ol>
         </section>
         <div className="staff" aria-hidden="true">
-          <svg width="46" height={Math.round(118 * scale) - thick}>
+          <svg width="46" height={Math.round(118 * scale) - thick} aria-hidden="true">
             <path d={marks} stroke="currentColor" />
           </svg>
           <span style={{ top: 11 * scale }}>cm</span>

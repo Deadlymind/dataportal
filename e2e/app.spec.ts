@@ -191,6 +191,16 @@ test("a shared view of the home page opens in the language it was sent in", asyn
   expect(decodeURIComponent(page.url())).toContain("zustand=Löcher");
 });
 
+test("a wrong address ends at an empty drawer", async ({ page }) => {
+  await page.goto("/no-such-page/");
+  await expect(page.locator("h1")).toHaveText("Page not found");
+  await settle(page);
+  await shoot(page, "not-found");
+  await page.setViewportSize(sizes.phone);
+  await shoot(page, "not-found-phone");
+  expect(await overflow(page)).toEqual([]);
+});
+
 test("the empty drawer at the end takes a table", async ({ page }) => {
   await page.goto("/");
   await settle(page);
@@ -269,7 +279,7 @@ test("edits, undoes, saves and finds the draft again", async ({ page }) => {
   const problems = watch(page);
   await openEditor(page);
   await shoot(page, "editor-sample");
-  await drawer(page, "Page").click();
+  await drawer(page, "Design").click();
   const title = page.getByLabel("Website title");
   await title.fill("Lost and dry");
   await expect(portal(page).locator(".site")).toHaveText("Lost and dry");
@@ -378,7 +388,7 @@ test("opens a table, takes cells, pictures and the next version", async ({ page 
   await expect(portal(page).locator(".title", { hasText: "Little Awk" })).toBeVisible();
 
   // Pictures named like the entries find their places without a column.
-  await drawer(page, "Table").click();
+  await drawer(page, "Data").click();
   await page.locator('input[type="file"][accept^="image"]').setInputFiles([png(900, 600, undefined, "Grey Heron.png"), png(400, 400, (x, y) => [40, (x * 200) / 400, (y * 220) / 400, 255], "two-brothers.png")]);
   await expect(page.locator(".k-toast", { hasText: "2 pictures taken in" })).toBeVisible();
   await expect(portal(page).locator(".card img.picture")).toHaveCount(2);
@@ -425,7 +435,7 @@ test("reads a workbook with dates and changes the worksheet", async ({ page }) =
   await expect(portal(page).locator('fieldset[data-key="r-day"] input[type="date"]').first()).toHaveValue("2025-03-04");
   await portal(page).locator(".views a", { hasText: "Timeline" }).click();
   await expect(portal(page).locator(".period").first()).toHaveText("March 2025");
-  await drawer(page, "Table").click();
+  await drawer(page, "Data").click();
   await page.getByLabel("Worksheet").selectOption("Guests");
   await expect(portal(page).locator(".title", { hasText: "Ann" })).toBeVisible();
 });
@@ -459,12 +469,12 @@ test("the editor on a phone", async ({ browser, baseURL }) => {
   await drawer(page, "Columns").tap();
   await settle(page, 300);
   await shoot(page, "editor-phone-columns");
-  await drawer(page, "Page").tap();
+  await drawer(page, "Design").tap();
   await page.getByLabel("Website title").fill("Pocket museum");
   await expect(portal(page).locator(".site")).toHaveText("Pocket museum");
   await settle(page, 300);
   await shoot(page, "editor-phone-page");
-  await drawer(page, "Page").tap();
+  await drawer(page, "Design").tap();
   await page.getByRole("button", { name: "Undo" }).tap();
   await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
   await page.getByRole("button", { name: "Redo" }).tap();
@@ -518,6 +528,9 @@ test("the finished page finds, filters, leafs and keeps", async ({ page, context
   await expect(visitor.locator(".entry .title")).toBeFocused();
   await settle(visitor, 200);
   await shoot(visitor, "page-entry");
+  await visitor.emulateMedia({ media: "print" });
+  await shoot(visitor, "page-entry-print");
+  await visitor.emulateMedia({ media: null });
   const first = await visitor.locator(".entry .title").textContent();
   await visitor.locator('.steps a[rel="next"]').click();
   await expect(visitor.locator(".entry .title")).not.toHaveText(first ?? "");
@@ -534,6 +547,9 @@ test("the finished page finds, filters, leafs and keeps", async ({ page, context
   await visitor.locator(".mine").click();
   await expect(visitor.locator(".listed li .title")).toHaveText(first ?? "");
   await shoot(visitor, "page-shortlist");
+  await visitor.emulateMedia({ media: "print" });
+  await shoot(visitor, "page-shortlist-print");
+  await visitor.emulateMedia({ media: null });
   await visitor.getByRole("link", { name: "Back to the results" }).click();
   await visitor.getByRole("link", { name: "Clear filters" }).first().click();
   await expect(visitor.locator(".count strong")).toHaveText("60");
@@ -555,6 +571,17 @@ test("the finished page finds, filters, leafs and keeps", async ({ page, context
   await visitor.locator(".unfold").click();
   await shoot(visitor, "page-phone-filters");
   expect(await overflow(visitor)).toEqual([]);
+  await visitor.locator(".unfold").click();
+  for (const view of ["Table", "Gallery", "Timeline"]) {
+    await visitor.locator(".views a", { hasText: view }).click();
+    await settle(visitor, 200);
+    await shoot(visitor, `page-phone-${view.toLowerCase()}`);
+    expect(await overflow(visitor), `${view} on a phone`).toEqual([]);
+  }
+  await visitor.goto(`${address}#entry=professor-duck`);
+  await expect(visitor.locator(".entry .title")).toHaveText("Professor Duck");
+  await settle(visitor, 200);
+  await shoot(visitor, "page-phone-entry");
 
   expect(asked, "the page asks nobody for anything").toEqual([]);
   expect(problems).toEqual([]);
@@ -563,7 +590,7 @@ test("the finished page finds, filters, leafs and keeps", async ({ page, context
 test("the finished page is accessible in every look and theme", async ({ page, context }) => {
   test.setTimeout(120_000);
   await openEditor(page);
-  await drawer(page, "Page").click();
+  await drawer(page, "Design").click();
   for (const look of ["Index cards", "Exhibition", "Ledger"]) {
     await page.locator(".looks label", { hasText: look }).click();
     const { file } = await download(page);
@@ -585,7 +612,7 @@ test("the finished page is accessible in every look and theme", async ({ page, c
 
 test("the drawers of the editor are accessible", async ({ page }) => {
   await openEditor(page);
-  for (const name of ["Page", "Table"]) {
+  for (const name of ["Design", "Data"]) {
     await drawer(page, name).click();
     await settle(page, 200);
     await shoot(page, `editor-drawer-${name.toLowerCase()}`);

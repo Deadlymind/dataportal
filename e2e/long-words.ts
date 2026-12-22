@@ -85,6 +85,8 @@ const texts: Record<string, readonly [de: string, ru: string, ar: string]> = {
   "Index cards": ["Karteikarten", "Карточки каталога", "بطاقات الفهرس"],
   Exhibition: ["Ausstellung", "Выставка", "معرض"],
   Ledger: ["Kontobuch", "Книга учёта", "دفتر"],
+  Design: ["Gestaltung", "Дизайн", "التصميم"],
+  Data: ["Daten", "Данные", "البيانات"],
   Look: ["Aussehen", "Оформление", "المظهر"],
   Colours: ["Farben", "Цвета", "الألوان"],
   Title: ["Titel", "Заголовок", "العنوان"],

@@ -132,7 +132,7 @@ const base = `
 .count strong{font-size:32px;line-height:1;color:var(--ink)}
 .sort{display:flex;align-items:center;gap:8px;min-width:0}
 .sort span{color:var(--muted)}
-.sort select{min-width:0;max-width:240px;height:44px;padding:0 8px;border:1px solid var(--muted);background:var(--card)}
+.sort select{min-width:0;max-width:240px;height:44px;padding:0 8px;text-overflow:ellipsis;border:1px solid var(--muted);background:var(--card)}
 .views{display:flex;border:1px solid var(--muted);background:var(--card)}
 .views a{display:grid;place-items:center;width:44px;height:42px}
 .views a+a{border-inline-start:1px solid var(--line)}
@@ -166,12 +166,13 @@ const base = `
 .card .picture~.words{grid-column:1;grid-row:1/3;padding-bottom:16px}
 .card .title{font-size:19px;padding-bottom:7px;border-bottom:2px solid var(--rule)}
 .card dl{font-size:15px;line-height:1.35}
-.card dl div{display:flex;gap:10px;padding:5px 0 4px;border-bottom:1px solid var(--line)}
-.card dt{flex:none;align-self:start;max-width:56%}
-.card dd{margin-inline-start:auto;text-align:end;min-width:0}
+.card dl div{display:flex;flex-wrap:wrap;gap:0 10px;padding:5px 0 4px;border-bottom:1px solid var(--line)}
+.card :is(dt,dd){flex:1 1 auto;width:min-content}
+.card dt{align-self:start;max-width:max-content}
+.card dd{margin-inline-start:auto;text-align:end}
 .card [data-as=text]{display:block;border:0}
 .card [data-as=text] dt{display:none}
-.card [data-as=text] dd{text-align:start;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.card [data-as=text] dd{width:auto;text-align:start;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .card .picture{grid-column:2;grid-row:1;width:calc(100% - 12px);aspect-ratio:1;margin:12px 0 0;object-fit:cover}
 .card .keep{grid-column:1/-1;margin:0 0 4px;margin-inline-start:5px;justify-self:start;align-self:end;font-size:15px}
 .card .picture~.keep{grid-column:2;grid-row:2;margin:0 0 4px;margin-inline-end:6px;justify-self:end}
@@ -365,8 +366,8 @@ const ledger = `
 .dp[data-look=ledger] .card .tab{position:static;grid-column:3;grid-row:1;max-width:130px;padding:1px 0;background:none;color:var(--accent);font-size:14px;margin-inline-end:8px}
 .dp[data-look=ledger] .card .title{font-size:17px;border:0;padding:0}
 .dp[data-look=ledger] .card dl{display:flex;flex-wrap:wrap;gap:0 14px;font-size:14px}
-.dp[data-look=ledger] .card dl div{border:0;padding:0;gap:5px}
-.dp[data-look=ledger] .card dt{max-width:none}
+.dp[data-look=ledger] .card dl div{flex-wrap:nowrap;border:0;padding:0;gap:5px}
+.dp[data-look=ledger] .card :is(dt,dd){flex:0 1 auto;width:auto}
 .dp[data-look=ledger] .card dd{margin:0;text-align:start}
 .dp[data-look=ledger] .card [data-as=text]{flex-basis:100%}
 .dp[data-look=ledger] .card [data-as=text] dd{-webkit-line-clamp:1}

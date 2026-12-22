@@ -159,6 +159,7 @@ html:has(.bench-top):has(.k-sheet[open]) {
   color: #0c3032;
   font: 600 18px/1.2 var(--serif);
   text-align: start;
+  white-space: nowrap;
 }
 .chest-label small {
   min-width: 0;
@@ -239,9 +240,13 @@ html:has(.bench-top):has(.k-sheet[open]) {
 @media (max-width: 860px) {
   /* The page on top, the three fronts and the download as a bar at the thumb. */
   .bench-top {
-    grid-template: "tools tools" 54px "floor floor" minmax(0, 1fr) "chest export" auto / minmax(0, 1fr) auto;
+    grid-template: "tools tools" 54px "floor floor" minmax(0, 1fr) "chest export" auto / minmax(min-content, 1fr) minmax(84px, auto);
     height: calc(100dvh - 60px);
     min-height: 480px;
+  }
+  /* The names on the fronts decide how wide the bar is, not what is wide above them. */
+  .bench-top > :is(.tools, .floor) {
+    contain: inline-size;
   }
   .tools {
     gap: 2px;
@@ -264,7 +269,7 @@ html:has(.bench-top):has(.k-sheet[open]) {
   }
   .chest {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(min-content, 1fr));
     gap: 3px;
     padding: 3px 3px 3px 0;
   }
@@ -294,7 +299,6 @@ html:has(.bench-top):has(.k-sheet[open]) {
     line-height: 1.35;
     text-align: center;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .chest-label small {
     display: none;

@@ -524,7 +524,10 @@
 .asking-sort select {
   min-width: 0;
   height: 38px;
-  padding: 0;
+  /* Its arrow stands on whatever reaches the end. */
+  padding-block: 0;
+  padding-inline: 0 20px;
+  text-overflow: ellipsis;
   border: 0;
   border-bottom: 2px solid var(--line);
   background: var(--card);

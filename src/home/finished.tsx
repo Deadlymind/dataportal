@@ -18,7 +18,7 @@ function useFile({ built }: Museum) {
     let active = true;
     const write = async () => {
       const [{ finish }, { lettersFor }] = await Promise.all([import("@/portal/generate"), import("@/portal/letters")]);
-      const letters = await lettersFor(JSON.stringify([built.data.rows, built.labels, built.options.title, built.options.summary]), built.data.lang).catch(() => "");
+      const letters = await lettersFor(built).catch(() => "");
       const done = await finish(built, letters);
       if (active) setFile(done);
     };
