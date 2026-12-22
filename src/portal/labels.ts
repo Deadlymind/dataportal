@@ -3,12 +3,12 @@ import { locale, plural, t } from "../i18n";
 import type { Labels } from "./types";
 
 /** "one={count} entry||other={count} entries": one form for every plural this language has. */
-function counts(): string {
+function counts(say: (count: number) => string): string {
   const rules = new Intl.PluralRules(locale());
   const forms = new Map<string, string>();
   for (const count of [1, 2, 3, 5, 11, 21, 100, 0, 1_000_000]) {
     const name = rules.select(count);
-    if (!forms.has(name)) forms.set(name, plural(count, "{count} entry", "{count} entries").replace(String(count), "{count}"));
+    if (!forms.has(name)) forms.set(name, say(count).replace(String(count), "{count}"));
   }
   return [...forms].map(([name, form]) => `${name}=${form}`).join("||");
 }
@@ -16,7 +16,8 @@ function counts(): string {
 export const pageLabels = (): Labels => ({
   search: t("Search"),
   searchAll: t("Search all fields"),
-  count: counts(),
+  count: counts((count) => plural(count, "{count} entry", "{count} entries")),
+  show: counts((count) => plural(count, "Show {count} entry", "Show {count} entries")),
   filter: t("Filter"),
   clear: t("Clear filters"),
   remove: t("Remove the filter {name}"),

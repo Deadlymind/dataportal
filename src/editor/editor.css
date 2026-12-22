@@ -47,11 +47,11 @@ html:has(.bench-top):has(.k-sheet[open]) {
   text-align: start;
 }
 @media (hover: hover) {
-  .tools button:hover:not(:disabled) {
+  .tools button:hover:not([aria-disabled="true"]) {
     background: var(--drawer-lit);
   }
 }
-.tools button:disabled {
+.tools button[aria-disabled="true"] {
   color: color-mix(in srgb, var(--on-drawer) 45%, var(--drawer));
   cursor: default;
 }

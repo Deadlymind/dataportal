@@ -243,8 +243,9 @@ mark {
   text-decoration: none;
   cursor: pointer;
 }
+/* A button that has nothing to do does not answer. */
 @media (hover: hover) {
-  .btn:hover {
+  .btn:where(:not([aria-disabled="true"], :disabled)):hover {
     background: var(--teal);
     color: var(--on-teal);
   }
@@ -257,7 +258,7 @@ mark {
   clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%, 0 9px);
 }
 @media (hover: hover) {
-  .btn.main:hover {
+  .btn.main:where(:not([aria-disabled="true"], :disabled)):hover {
     background: var(--tab-shade);
   }
 }
@@ -265,11 +266,11 @@ mark {
   outline: 3px solid var(--on-tab);
   outline-offset: -7px;
 }
-.btn:active {
+.btn:where(:not([aria-disabled="true"], :disabled)):active {
   background: var(--teal);
   color: var(--on-teal);
 }
-.btn.main:active {
+.btn.main:where(:not([aria-disabled="true"], :disabled)):active {
   background: var(--tab-shade);
   color: var(--on-tab);
 }
@@ -332,6 +333,9 @@ mark {
   .ticks input:checked::before {
     background: HighlightText;
   }
+  button[aria-disabled="true"] {
+    color: GrayText !important;
+  }
   :is(.btn.main, .trace-roles button, .columns h3, .strip, .chest-face, .cave a, .turned, .asking, .card-dialog, .busy, .k-veil p) {
     border: 1px solid !important;
     clip-path: none !important;
@@ -355,7 +359,7 @@ mark {
   }
   .span-track::before {
     forced-color-adjust: none;
-    background: linear-gradient(var(--way), GrayText calc(var(--a) * 1%), Highlight 0 calc(var(--b) * 1%), GrayText 0);
+    background: linear-gradient(var(--way), GrayText calc(var(--a) * 1%), Highlight 0 calc(var(--b) * 1%), GrayText 0) !important;
   }
   .span-track input::-webkit-slider-thumb {
     forced-color-adjust: none;

@@ -84,10 +84,14 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
   };
   const draw = () => {
     waiting = 0;
+    const had = active();
+    const mine = had instanceof HTMLElement && had !== host && host.contains(had) ? had : null;
     // A template never loads the pictures in it, so nothing is fetched twice.
     const next = document.createElement("template");
     next.innerHTML = views.page(state);
     adapt(host, next.content);
+    // What was pressed may have moved or be gone, like a filter that was taken off. Then the keyboard goes on at the results.
+    if (mine && active() !== mine) (host.contains(mine) ? mine : host.querySelector<HTMLElement>("[data-focus], .count"))?.focus({ preventScroll: true });
   };
   const dressHost = () => {
     const { look, scheme, title } = page.options;
@@ -128,6 +132,14 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
     if (own) port.write(portal.address(state.query), false);
     draw();
   };
+  /** Where the results begin, for the eye and for the keyboard. */
+  const top = () => {
+    // Not the bar around the number: on a phone that is only a name, without a place on the page.
+    const count = host.querySelector<HTMLElement>(".count");
+    if (!count) return;
+    port.scroll(count.getBoundingClientRect().top - host.getBoundingClientRect().top - 12);
+    count.focus({ preventScroll: true });
+  };
   /** A button says for a moment that it has done its work. */
   const done = (button: Element) => {
     const words = button.querySelector("span");
@@ -149,8 +161,7 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
       show(portal.parse(link.getAttribute("href") ?? ""), how === "top" || how === "new");
       if (how === "top") {
         draw();
-        const bar = host.querySelector(".bar");
-        if (bar) port.scroll(bar.getBoundingClientRect().top - host.getBoundingClientRect().top);
+        top();
       }
       return;
     }
@@ -169,6 +180,10 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
       case "open":
         state = { ...state, open: !state.open };
         return draw();
+      case "fold":
+        state = { ...state, open: false };
+        draw();
+        return top();
       case "more": {
         const key = button.dataset.of ?? "";
         state = { ...state, more: state.more.includes(key) ? state.more.filter((one) => one !== key) : [...state.more, key] };
@@ -186,9 +201,11 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
   };
   /** Any change of a filter leads back to the results. */
   const results = (query: Query): Query => ({ ...query, entry: -1, list: null, page: 1 });
-  const setLimit = (field: HTMLInputElement, key: string, value: number | null) => {
+  const setLimit = (field: HTMLInputElement, key: string) => {
     const extent = portal.extents.find(({ column }) => column.key === key);
     if (!extent) return;
+    // A handle gives a number, a field what is written in it.
+    const value = field.type === "range" ? Number(field.value) : portal.read(field.value, extent.column);
     const [low, high] = state.query.ranges[key] ?? [null, null];
     if (field.dataset.end === "low") {
       const next = value === null ? null : Math.min(value, high ?? extent.high);
@@ -201,23 +218,27 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
   const input = (event: Event) => {
     const field = event.target;
     if (!(field instanceof HTMLInputElement)) return;
-    const { act, pick, range } = field.dataset;
+    const { act, pick, range, limit } = field.dataset;
     if (act === "words") show({ ...results(state.query), words: field.value }, false);
     else if (pick) show(portal.pick(state.query, pick, field.value), false);
-    else if (range) setLimit(field, range, Number(field.value));
+    else if (range) setLimit(field, range);
+    // A date is one with the first digit of its year already. So its field is left alone until it is finished.
+    else if (limit && field.type === "date") setLimit(field, limit);
   };
   const change = (event: Event) => {
     const field = event.target;
     if (field instanceof HTMLSelectElement) show({ ...state.query, sort: field.value, page: 1 }, false);
-    const key = field instanceof HTMLInputElement ? field.dataset.limit : undefined;
-    const column = portal.columns.find((one) => one.key === key);
-    if (field instanceof HTMLInputElement && key && column) {
-      setLimit(field, key, portal.read(field.value, column));
-      // The field shows what counts, also when more was asked than there is.
+    if (field instanceof HTMLInputElement && field.type === "number" && field.dataset.limit) {
+      setLimit(field, field.dataset.limit);
       cancelAnimationFrame(waiting);
-      field.blur();
       draw();
+      // The field shows what counts, also when more was asked than there is.
+      field.value = field.getAttribute("value") ?? "";
     }
+  };
+  /** A date does so as soon as its field is left. */
+  const leave = (event: Event) => {
+    if (event.target instanceof HTMLInputElement && event.target.type === "date") waiting ||= requestAnimationFrame(draw);
   };
   const press = (event: KeyboardEvent) => {
     const target = event.composedPath()[0];
@@ -245,6 +266,7 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
   host.addEventListener("click", click);
   host.addEventListener("input", input);
   host.addEventListener("change", change);
+  host.addEventListener("focusout", leave);
   keys.addEventListener("keydown", press as EventListener);
   const stop = port.listen(travel);
 
@@ -275,6 +297,7 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
       host.removeEventListener("click", click);
       host.removeEventListener("input", input);
       host.removeEventListener("change", change);
+      host.removeEventListener("focusout", leave);
       keys.removeEventListener("keydown", press as EventListener);
     },
   };
@@ -288,17 +311,33 @@ export function startPortal(make: Parts & { mountPortal: typeof mountPortal }, p
   // Some browsers keep nothing for files opened from a disk. Then it lasts as long as the page.
   let memory: string[] = [];
   let here = location.hash;
+  // While a handle is dragged the address changes many times a second, and after some hundred times
+  // browsers do not listen any more. So it is written at once, and then four times a second at most.
+  let late: ReturnType<typeof setTimeout> | undefined;
+  let last = 0;
+  const post = (push: boolean) => {
+    clearTimeout(late);
+    late = undefined;
+    last = Date.now();
+    const address = here || location.pathname + location.search;
+    try {
+      if (push) history.pushState(null, "", address);
+      else history.replaceState(null, "", address);
+    } catch {}
+  };
   const mounted = make.mountPortal(make, host, page, {
     read: () => here,
     write(address, push) {
+      // What still waits belongs to the view that is left now.
+      if (push && late) post(false);
       here = address;
-      try {
-        if (push) history.pushState(null, "", address || location.pathname + location.search);
-        else history.replaceState(null, "", address || location.pathname + location.search);
-      } catch {}
+      if (push || (!late && Date.now() - last > 250)) post(push);
+      else late ??= setTimeout(() => post(false), 250);
     },
     listen(change) {
       const back = () => {
+        clearTimeout(late);
+        late = undefined;
         here = location.hash;
         change();
       };
@@ -325,6 +364,7 @@ export function startPortal(make: Parts & { mountPortal: typeof mountPortal }, p
     },
     copy(text) {
       const byHand = () => {
+        const before = document.activeElement;
         const field = document.createElement("textarea");
         field.value = text;
         field.style.position = "fixed";
@@ -333,12 +373,17 @@ export function startPortal(make: Parts & { mountPortal: typeof mountPortal }, p
         field.select();
         document.execCommand("copy");
         field.remove();
+        if (before instanceof HTMLElement) before.focus({ preventScroll: true });
       };
       if (navigator.clipboard) navigator.clipboard.writeText(text).catch(byHand);
       else byHand();
     },
     print: () => window.print(),
     level: 1,
+  });
+  // The same page in another tab has one shortlist with this one.
+  addEventListener("storage", ({ key }) => {
+    if (key === shelf) mounted.update(page);
   });
   addEventListener("beforeprint", () => mounted.paper(true));
   addEventListener("afterprint", () => mounted.paper(false));

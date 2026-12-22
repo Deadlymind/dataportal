@@ -54,8 +54,12 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
   };
 
   const plurals = new Intl.PluralRules(data.lang);
-  const forms = new Map(labels.count.split("||").map((form) => [form.slice(0, form.indexOf("=")), form.slice(form.indexOf("=") + 1)]));
-  const counted = (count: number) => (forms.get(plurals.select(count)) ?? forms.get("other") ?? "{count}").replace("{count}", portal.amount(count));
+  const counting = (label: string) => {
+    const forms = new Map(label.split("||").map((form) => [form.slice(0, form.indexOf("=")), form.slice(form.indexOf("=") + 1)]));
+    return (count: number) => (forms.get(plurals.select(count)) ?? forms.get("other") ?? "{count}").replace("{count}", portal.amount(count));
+  };
+  const counted = counting(labels.count);
+  const showing = counting(labels.show);
 
   const titleOf = (row: number) => rows[row][portal.title] || labels.untitled.replace("{number}", String(row + 1));
   const cell = (column: PortalColumn, row: number) => rows[row][columns.indexOf(column)];
@@ -152,7 +156,8 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
       const most = Math.max(1, ...list);
       const place = (value: number) => (high > low ? ((value - low) / (high - low)) * 100 : 0);
       const type = column.role === "date" ? "date" : "number";
-      const slider = (end: "low" | "high", value: number, name: string) => html`<input type="range" min="${low}" max="${high}" step="${step}" value="${value}" data-range="${column.key}" data-end="${end}" aria-label="${`${column.name}, ${name}`}" aria-valuetext="${portal.inWords(value, column)}">`;
+      // On the right half the lower handle lies on top. Where both meet at the end, it is the one that can still move.
+      const slider = (end: "low" | "high", value: number, name: string) => html`<input type="range" min="${low}" max="${high}" step="${step}" value="${value}" data-range="${column.key}" data-end="${end}" aria-label="${`${column.name}, ${name}`}" aria-valuetext="${portal.inWords(value, column)}"${raw(end === "low" && place(value) > 50 ? ' style="z-index:1"' : "")}>`;
       const field = (end: "low" | "high", value: number, name: string) => html`<label><span>${name}</span><input type="${type}" min="${portal.written(low, column)}" max="${portal.written(high, column)}"${raw(type === "number" ? ` step="${step === 1 ? 1 : "any"}" inputmode="decimal"` : "")} value="${portal.written(value, column)}" data-limit="${column.key}" data-end="${end}"></label>`;
       return html`<fieldset class="range" data-key="r-${column.key}" data-c="${column.source ?? ""}"><legend>${column.name}</legend>${
         high > low
@@ -171,7 +176,7 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
         return facet?.values.length ? [choices(facet)] : extent ? [between(extent)] : [];
       });
       if (!groups.length) return null;
-      return html`<aside class="filters" data-key="filters" aria-label="${labels.filter}"><button type="button" class="unfold" data-act="open" aria-expanded="${String(state.open)}">${icon("filter")}<span>${labels.filter}</span>${wanted ? html`<b>${wanted}</b>` : null}</button><div class="${state.open ? "groups open" : "groups"}">${groups}</div></aside>`;
+      return html`<aside class="filters" data-key="filters" aria-label="${labels.filter}"><button type="button" class="unfold" data-act="open" aria-expanded="${String(state.open)}">${icon("filter")}<span>${labels.filter}</span>${wanted ? html`<b>${wanted}</b>` : null}</button><div class="${state.open ? "groups open" : "groups"}">${groups}<p class="fold" data-key="fold"><button type="button" data-act="fold">${showing(survey.rows.length)}</button></p></div></aside>`;
     };
 
     /* What is set at the moment, each to be taken off by itself */
@@ -234,7 +239,7 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
       const now = Math.min(query.page, pages);
       const list = survey.rows.slice((now - 1) * size, now * size);
       const sorting = columns.filter((column) => column.role !== "picture" && !column.long);
-      return html`<section class="results" data-key="results" aria-label="${labels.results}"><div class="bar" data-key="bar"><p class="count"><strong>${portal.amount(survey.rows.length)}</strong><span aria-hidden="true"> / ${portal.amount(rows.length)}</span></p><label class="sort"><span>${labels.sort}</span><select data-act="sort"><option value=""${raw(query.sort ? "" : " selected")}>${labels.original}</option>${sorting.flatMap((column) => [
+      return html`<section class="results" data-key="results" aria-label="${labels.results}"><div class="bar" data-key="bar"><p class="count" tabindex="-1"><strong>${portal.amount(survey.rows.length)}</strong><span aria-hidden="true"> / ${portal.amount(rows.length)}</span></p><label class="sort"><span>${labels.sort}</span><select data-act="sort"><option value=""${raw(query.sort ? "" : " selected")}>${labels.original}</option>${sorting.flatMap((column) => [
         html`<option value="${column.key}"${raw(query.sort === column.key ? " selected" : "")}>${labels.ascending.replace("{name}", column.name)}</option>`,
         html`<option value="-${column.key}"${raw(query.sort === `-${column.key}` ? " selected" : "")}>${labels.descending.replace("{name}", column.name)}</option>`,
       ])}</select></label>${

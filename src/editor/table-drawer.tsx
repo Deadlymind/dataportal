@@ -114,7 +114,7 @@ export function TableDrawer({ bench, onOpen, onPaste }: { bench: Bench; onOpen: 
           <ul className="ticks">
             <li>
               <label>
-                <input type="checkbox" checked onChange={() => bench.set({ ...project, fresh: [] })} />
+                <input type="checkbox" checked={settings.marks !== false} onChange={(event) => bench.change({ marks: event.target.checked })} />
                 <span>{plural(fresh.length, "Mark {count} entry as new", "Mark {count} entries as new")}</span>
               </label>
             </li>

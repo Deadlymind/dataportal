@@ -16,17 +16,18 @@ type Props = {
   to: string;
 };
 
-function End({ value, extent, portal, name, onDone }: { value: number; extent: Extent; portal: Portal; name: string; onDone: (value: number | null) => void }) {
-  const { column, low, high } = extent;
+/** One end. It goes from the least to the most that is possible while the other end stays where it is. */
+function End({ value, least, most, column, portal, name, onDone }: { value: number; least: number; most: number; column: Extent["column"]; portal: Portal; name: string; onDone: (value: number | null) => void }) {
   const text = portal.written(value, column);
   const [typed, setTyped] = useState(text);
   useEffect(() => setTyped(text), [text]);
-  const done = () => {
-    if (typed === text) return;
-    const next = portal.read(typed, column);
+  const done = (now: string) => {
+    if (now === text) return;
+    const asked = portal.read(now, column);
+    const next = asked === null ? null : Math.min(most, Math.max(least, asked));
     onDone(next);
-    // The field shows what counts, also when something impossible was typed.
-    setTyped(next === null || next < low || next > high ? text : portal.written(next, column));
+    // The field shows what counts, also when more was asked than there is.
+    setTyped(next === null ? text : portal.written(next, column));
   };
   return (
     <label>
@@ -34,13 +35,17 @@ function End({ value, extent, portal, name, onDone }: { value: number; extent: E
       <input
         type={column.role === "date" ? "date" : "number"}
         inputMode={column.role === "date" ? undefined : "decimal"}
-        min={portal.written(low, column)}
-        max={portal.written(high, column)}
+        min={portal.written(least, column)}
+        max={portal.written(most, column)}
         value={typed}
-        onChange={(event) => setTyped(event.target.value)}
-        onBlur={done}
+        onChange={(event) => {
+          setTyped(event.target.value);
+          // A step with the arrows counts at once, what is typed as soon as it is finished.
+          if (!(event.nativeEvent instanceof InputEvent)) done(event.target.value);
+        }}
+        onBlur={() => done(typed)}
         onKeyDown={(event) => {
-          if (event.key === "Enter") done();
+          if (event.key === "Enter") done(typed);
         }}
       />
     </label>
@@ -64,6 +69,8 @@ export function Span({ portal, extent, bins, range, onRange, from, to }: Props) 
         value={value}
         aria-label={`${column.name}, ${side === "low" ? from : to}`}
         aria-valuetext={portal.inWords(value, column)}
+        // On the right half the lower handle lies on top. Where both meet at the end, it is the one that can still move.
+        style={side === "low" && place(value) > 50 ? { zIndex: 1 } : undefined}
         onChange={(event) => {
           const next = Number(event.target.value);
           if (side === "low") onRange(Math.min(next, end), range?.[1] ?? null);
@@ -89,8 +96,8 @@ export function Span({ portal, extent, bins, range, onRange, from, to }: Props) 
         </div>
       </div>
       <div className="span-ends">
-        <End value={start} extent={extent} portal={portal} name={from} onDone={(value) => onRange(value, range?.[1] ?? null)} />
-        <End value={end} extent={extent} portal={portal} name={to} onDone={(value) => onRange(range?.[0] ?? null, value)} />
+        <End value={start} least={low} most={end} column={column} portal={portal} name={from} onDone={(value) => onRange(value, range?.[1] ?? null)} />
+        <End value={end} least={start} most={high} column={column} portal={portal} name={to} onDone={(value) => onRange(range?.[0] ?? null, value)} />
       </div>
     </div>
   );

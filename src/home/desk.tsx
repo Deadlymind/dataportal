@@ -47,7 +47,17 @@ export function Desk({ museum, card }: { museum: Museum; card: RefObject<HTMLEle
     });
   };
   const step = (to: number | undefined, back: boolean) => (
-    <button type="button" className="leaf" disabled={to === undefined} onClick={() => to !== undefined && choose(to)}>
+    <button
+      type="button"
+      className="leaf"
+      disabled={to === undefined}
+      onClick={() => {
+        if (to === undefined) return;
+        choose(to);
+        // At either end this button goes away. The keyboard then goes on at the card.
+        if (to === (back ? list[0] : list.at(-1))) requestAnimationFrame(() => card.current?.focus({ preventScroll: true }));
+      }}
+    >
       {back ? <ChevronLeft size={22} aria-hidden="true" /> : null}
       <span>
         <small>{back ? "Previous" : "Next"}</small>

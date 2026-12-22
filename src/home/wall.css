@@ -96,7 +96,7 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.undo-cells:disabled {
+.undo-cells[aria-disabled="true"] {
   color: var(--on-teal-soft);
   text-decoration: none;
   cursor: default;
@@ -558,7 +558,7 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.asking-clear:disabled {
+.asking-clear[aria-disabled="true"] {
   color: var(--muted);
   font-weight: 400;
   text-decoration: none;

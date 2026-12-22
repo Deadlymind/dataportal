@@ -99,6 +99,8 @@ const base = `
 .groups fieldset+fieldset{border-top:1px solid var(--line)}
 .groups legend{float:inline-start;width:100%;margin-bottom:8px;font-size:18px}
 .groups legend+*{clear:both}
+.dp .fold{position:sticky;bottom:0;z-index:2;margin:6px -14px -18px;padding:12px 14px;border-top:1px solid var(--line);background:var(--card)}
+.fold button{width:100%;min-height:50px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);font-weight:600;cursor:pointer}
 .values.long{max-height:340px;overflow-y:auto;margin-inline-end:-6px;padding-inline-end:6px}
 .value{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;padding:4px 8px 4px 10px;cursor:pointer}
 @media(hover:hover){.value:hover{background:var(--tint)}}
@@ -273,7 +275,7 @@ const base = `
 .site{grid-column:1/-1}
 .head .name:not(:has(p)) .site{grid-column:1}
 .body{display:grid;grid-template-columns:clamp(196px,19cqi,252px) minmax(0,1fr);gap:clamp(24px,2.7cqi,36px);padding:26px var(--side) 72px;align-items:start}
-.unfold{display:none}
+.unfold,.fold{display:none}
 .groups,.groups.open{display:block;padding:0;background:none;border:0}
 .groups fieldset:first-child{padding-top:4px}
 .value{min-height:36px}

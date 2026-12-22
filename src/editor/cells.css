@@ -92,6 +92,10 @@
 .cells tbody th button:is(:hover, :focus-visible) {
   opacity: 1;
 }
+.cells tbody th button[aria-disabled="true"] {
+  color: var(--muted);
+  cursor: not-allowed;
+}
 .cells input {
   display: block;
   width: 100%;

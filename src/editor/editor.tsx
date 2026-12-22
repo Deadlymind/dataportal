@@ -7,6 +7,7 @@ import { plural, t } from "@/i18n";
 import { readableSize, useCommands, useIntake } from "@/kit";
 import { tableFiles } from "@/portal/open.shared";
 import { filesIn, hasFolder } from "@/portal/pictures";
+import { useHeldPlace } from "@/ui/use-held-place";
 import { Cells } from "./cells";
 import { Columns } from "./columns";
 import { PasteDialog } from "./paste";
@@ -35,6 +36,7 @@ export function Editor() {
   const screen = useRef<Screen | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const paster = useRef<HTMLButtonElement>(null);
+  useHeldPlace();
 
   // On a phone the drawers cover part of the page, so they start closed.
   useEffect(() => {
@@ -73,6 +75,7 @@ export function Editor() {
     { id: "search", title: t("Search the page"), group: view, keys: "/", run: () => screen.current?.search(), when: door === "page" },
     { id: "door", title: door === "page" ? t("Show the table") : t("Show the page"), group: view, keys: "mod+e", run: () => setDoor(door === "page" ? "cells" : "page") },
     { id: "columns", title: t("Columns"), group: view, run: () => setDrawer("columns") },
+    { id: "move", title: t("Move a column, on its handle"), group: t("Edit"), keys: ["up", "down"], when: drawer === "columns" },
     { id: "style", title: t("Design"), group: view, run: () => setDrawer("page") },
     { id: "table", title: t("Data"), group: view, run: () => setDrawer("table") },
     { id: "phone", title: t("Mobile preview"), group: view, run: () => setDevice("phone"), when: door === "page" && device !== "phone" },
@@ -88,7 +91,7 @@ export function Editor() {
     { id: "table", name: t("Data"), note: plural(page.data.rows.length, "{count} row", "{count} rows"), inside: () => <TableDrawer bench={bench} onOpen={intake.pick} onPaste={() => setPasting(true)} /> },
   ];
   const tool = (label: string, run: () => void, can: boolean, icon: ReactNode) => (
-    <button type="button" aria-label={label} title={label} disabled={!can} onClick={run}>
+    <button type="button" aria-label={label} title={label} aria-disabled={!can} onClick={() => can && run()}>
       {icon}
     </button>
   );
@@ -121,7 +124,7 @@ export function Editor() {
           {tool(t("Redo"), bench.redo, bench.canRedo, <Redo2 size={20} aria-hidden="true" />)}
         </div>
       </div>
-      {/* Not "disabled" while it works: a button that is loses the focus, and whoever uses the keyboard starts from the top again. */}
+      {/* Not "disabled" while it works, like the two above: a button that is loses the focus, and whoever uses the keyboard starts from the top again. */}
       <button
         type="button"
         className="btn main export"

@@ -84,7 +84,14 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
           </label>
           <input id="wall-search" type="text" inputMode="search" enterKeyHint="search" data-search-field="" value={query.words} placeholder={t("Type anything")} autoComplete="off" spellCheck={false} onChange={(event) => ask({ ...query, words: event.target.value })} />
           {query.words ? (
-            <button type="button" aria-label="Clear" onClick={() => ask({ ...query, words: "" })}>
+            <button
+              type="button"
+              aria-label="Clear"
+              onClick={() => {
+                ask({ ...query, words: "" });
+                wall.current?.querySelector<HTMLElement>("[data-search-field]")?.focus();
+              }}
+            >
               <X size={20} aria-hidden="true" />
             </button>
           ) : null}
@@ -110,7 +117,7 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
             ])}
           </select>
         </label>
-        <button type="button" className="asking-clear" disabled={!narrowed} onClick={() => ask({ ...portal.blank(), sort: query.sort })}>
+        <button type="button" className="asking-clear" aria-disabled={!narrowed} onClick={() => narrowed && ask({ ...portal.blank(), sort: query.sort })}>
           Clear filters
         </button>
       </form>
@@ -134,7 +141,7 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
               </select>
             </label>
           ) : (
-            <button type="button" className="undo-cells" disabled={!museum.changed} onClick={museum.restore}>
+            <button type="button" className="undo-cells" aria-disabled={!museum.changed} onClick={museum.restore}>
               Undo my changes
             </button>
           )}

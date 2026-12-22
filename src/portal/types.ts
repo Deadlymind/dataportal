@@ -54,6 +54,8 @@ export type Settings = {
   /** Put the letters into the file, so it looks the same everywhere. */
   letters: boolean;
   publish: { column: number; values: string[] } | null;
+  /** False: entries that came with the last version are not marked as new. */
+  marks?: boolean;
   slots: Slot[];
 };
 
@@ -98,6 +100,7 @@ export type Labels = Record<
   | "search"
   | "searchAll"
   | "count"
+  | "show"
   | "filter"
   | "clear"
   | "remove"

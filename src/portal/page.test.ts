@@ -100,6 +100,8 @@ it("takes any heading, also those that mean something to an address or to the pr
   const page = (address: string) => createViews(portal, labels, options, 1).page({ query: portal.parse(address), kept: [], open: true, more: [], paper: false });
   expect(page("").match(/class="card"/g)).toHaveLength(4);
   expect(page("#constructor-2=Oak&sort-2=20..").match(/class="card"/g)).toHaveLength(1);
+  expect(page("")).toContain(">Show 4 entries<");
+  expect(page("#constructor-2=Oak&sort-2=20..")).toContain(">Show 1 entry<");
 });
 
 it("counts in the plurals of the language", () => {

@@ -4,8 +4,7 @@ import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Project } from "@/editor/project";
 import { plural, t } from "@/i18n";
-import { readKey, removeKey } from "@/kit";
-import { asideOf } from "@/kit/keep";
+import { asideOf, readKey, removeKeys } from "@/kit";
 import { useLocale } from "@/use-locale";
 
 type Stored = { at?: number; value?: Project } | undefined;
@@ -33,8 +32,10 @@ export function KeptHere() {
     };
   }, []);
   const clear = async () => {
-    await Promise.all(keys.map((key) => removeKey(key).catch(() => undefined)));
-    setFound("gone");
+    await removeKeys(keys).catch(() => undefined);
+    // What could not be removed stays on the list.
+    const left = await look().catch(() => []);
+    setFound(left.length ? left : "gone");
   };
   const saved = typeof found === "object" ? found : null;
   return (
@@ -64,7 +65,14 @@ export function KeptHere() {
           ))}
         </ul>
       ) : null}
-      <button type="button" className="btn" disabled={!saved} onClick={() => void clear()}>
+      <button
+        type="button"
+        className="btn"
+        aria-disabled={!saved}
+        onClick={() => {
+          if (saved) void clear();
+        }}
+      >
         <Trash2 size={18} aria-hidden="true" />
         {t("Clear saved work")}
       </button>

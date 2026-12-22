@@ -80,16 +80,37 @@ test("the wall of drawers finds, filters and changes with its table", async ({ p
   await expect(page.locator(".cave mark").first()).toHaveText(/rain/i);
   await settle(page, 400);
   await shoot(page, "home-search-rain");
-  await search.fill("");
+  await page.getByRole("button", { name: "Clear", exact: true }).press("Enter");
+  await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
   await page.locator(".asking-tabs button", { hasText: "Holes" }).click();
   await page.locator(".asking-tabs button", { hasText: "Inside out" }).click();
   await expect(page.locator(".tally")).toContainText("14 / 60");
-  await page.getByRole("spinbutton", { name: "From" }).fill("1980");
-  await page.getByRole("spinbutton", { name: "From" }).press("Enter");
+  const from = page.getByRole("spinbutton", { name: "From" });
+  await from.fill("1980");
+  await from.press("Enter");
   await expect(page.locator(".tally strong")).not.toHaveText("14");
   await expect.poll(() => decodeURIComponent(page.url())).toContain("condition=");
   await shoot(page, "home-filters");
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  // A step with the arrow keys counts at once, and nobody is thrown out of the field.
+  await from.press("ArrowUp");
+  await from.press("ArrowUp");
+  await expect(from).toHaveValue("1982");
+  await expect(from).toBeFocused();
+  await expect.poll(() => page.url()).toContain("year=1982..");
+  // "From" ends where "To" stands.
+  await page.getByRole("spinbutton", { name: "To", exact: true }).fill("1985");
+  await page.getByRole("spinbutton", { name: "To", exact: true }).press("Enter");
+  await from.fill("1999");
+  await from.press("Enter");
+  await expect(from).toHaveValue("1985");
+  await expect.poll(() => page.url()).toContain("year=1985..1985");
+  // A button that has done all there was to do keeps the keyboard.
+  const clear = page.getByRole("button", { name: "Clear filters" });
+  await clear.press("Enter");
+  await expect(page.locator(".tally")).toContainText("60 / 60");
+  await expect(clear).toBeDisabled();
+  await expect(clear).toBeFocused();
 
   // Sorting opens all drawers. The longest umbrella stands in front, and its length on the card.
   const sort = page.locator(".asking-sort select");
@@ -154,8 +175,15 @@ test("the wall works with the keyboard alone", async ({ page }) => {
   await settle(page, 600);
   await shoot(page, "home-card-on-desk");
   // On to the next card of the same search.
-  await page.locator(".desk-foot .leaf").last().click();
+  const ahead = page.locator(".desk-foot .leaf").last();
+  await ahead.press("Enter");
   await expect(page.locator(".turned h3")).not.toHaveText(name ?? "");
+  // At the last card the button goes away, and the keyboard goes on at the card.
+  await expect(async () => {
+    if (await ahead.isEnabled()) await ahead.press("Enter");
+    await expect(ahead).toBeDisabled({ timeout: 100 });
+  }).toPass();
+  await expect(page.locator(".turned")).toBeFocused();
 });
 
 test("the wall on a phone", async ({ browser, baseURL }) => {
@@ -317,6 +345,14 @@ test("edits, undoes, saves and finds the draft again", async ({ page }) => {
   await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
   await page.locator("body").press("ControlOrMeta+y");
   await expect(portal(page).locator(".site")).toHaveText("Lost and dry");
+  // The same with the button. It keeps the keyboard, though it has nothing left to do.
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await undo.press("Enter");
+  await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
+  await expect(undo).toBeDisabled();
+  await expect(undo).toBeFocused();
+  await page.getByRole("button", { name: "Redo", exact: true }).press("Enter");
+  await expect(portal(page).locator(".site")).toHaveText("Lost and dry");
   await page.locator(".looks label", { hasText: "Exhibition" }).click();
   await expect(portal(page)).toHaveAttribute("data-look", "exhibition");
   await settle(page, 300);
@@ -347,8 +383,11 @@ test("edits, undoes, saves and finds the draft again", async ({ page }) => {
   // The same work is listed on the privacy page, and can be cleared there.
   await page.goto("/privacy/");
   await expect(page.locator(".kept-here strong")).toHaveText("Lost and dry");
-  await page.getByRole("button", { name: "Clear saved work" }).click();
+  const clear = page.getByRole("button", { name: "Clear saved work" });
+  await clear.press("Enter");
   await expect(page.locator(".kept-here")).toContainText("Cleared.");
+  await expect(clear).toBeDisabled();
+  await expect(clear).toBeFocused();
   await page.goto("/editor/");
   await settle(page);
   await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
@@ -407,6 +446,8 @@ test("columns move by mouse, by key and by list", async ({ page }) => {
   await shoot(page, "editor-column-options");
   await page.getByLabel("Use as").selectOption("hidden");
   await expect(portal(page).locator("legend", { hasText: "Left at" })).toHaveCount(0);
+  // The strip stands in another group now, and the keyboard with it.
+  await expect(group("hidden").getByLabel("Use as")).toBeFocused();
   await page.locator("body").press("ControlOrMeta+z");
   await expect(portal(page).locator("legend", { hasText: "Left at" })).toBeVisible();
 });
@@ -429,6 +470,12 @@ test("opens a table, takes cells, pictures and the next version", async ({ page 
   await page.getByRole("textbox", { name: "Boat, row 3" }).fill("Little Awk");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("textbox", { name: "Boat, row 4" })).toBeFocused();
+  // The last row goes and comes back. The keyboard goes on in the row above.
+  await page.getByRole("button", { name: "Delete row 7" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Delete row 7" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete row 6" })).toBeFocused();
+  await page.locator("body").press("ControlOrMeta+z");
+  await expect(page.getByRole("button", { name: "Delete row 7" })).toHaveCount(1);
   await page.locator(".tools-doors button", { hasText: "Page" }).click();
   await expect(portal(page).locator(".title", { hasText: "Little Awk" })).toBeVisible();
 
@@ -455,6 +502,11 @@ test("opens a table, takes cells, pictures and the next version", async ({ page 
   expect(await serious(page)).toEqual([]);
   await dialog.getByRole("button", { name: "Use this version" }).click();
   await expect(portal(page).locator(".title", { hasText: "Pelican" })).toBeVisible();
+  await expect(portal(page).locator(".new")).toHaveCount(1);
+  const marks = page.getByRole("checkbox", { name: "Mark 1 entry as new" });
+  await marks.uncheck();
+  await expect(portal(page).locator(".new")).toHaveCount(0);
+  await marks.check();
   await expect(portal(page).locator(".new")).toHaveCount(1);
   await expect(portal(page).locator(".title", { hasText: "Old Pretender" })).toHaveCount(0);
   await expect(portal(page).locator(".card img.picture")).toHaveCount(2);
@@ -496,17 +548,67 @@ test("reads a workbook with dates and changes the worksheet", async ({ page }) =
   await expect(portal(page).locator(".title", { hasText: "Night sail" })).toBeVisible();
 });
 
+test("a limit can be typed and stepped, and the keyboard stays in its field", async ({ page, context }) => {
+  await openEditor(page);
+  await openFile(page, csv("night boats.csv", ["Trip,Day,Seats", "Islands,2025-03-04,40", "Night sail,2025-07-19,81", "Fog horns,2025-11-30,120", "Seals,2026-05-02,65"]));
+  await expect(portal(page).locator(".site")).toHaveText("Night boats");
+  const { file } = await download(page);
+  const visitor = await context.newPage();
+  const problems = watch(visitor);
+  await visitor.goto(pathToFileURL(file).href);
+  await settle(visitor);
+  const count = visitor.locator(".count strong");
+  const field = (key: string, name: string) => visitor.locator(`fieldset[data-key="r-${key}"] label`, { hasText: name }).locator("input");
+
+  const seats = field("seats", "From");
+  await seats.fill("64");
+  await seats.press("Enter");
+  await expect(count).toHaveText("3");
+  await seats.press("ArrowUp");
+  await expect(count).toHaveText("3");
+  await seats.press("ArrowUp");
+  await expect(count).toHaveText("2");
+  await expect(seats).toHaveValue("66");
+  await expect(seats).toBeFocused();
+  // More than there is: the field says what counts.
+  await seats.fill("900");
+  await seats.press("Enter");
+  await expect(seats).toHaveValue("120");
+  await expect(count).toHaveText("1");
+  await seats.fill("");
+  await seats.press("Enter");
+  await expect(seats).toHaveValue("40");
+  await expect(count).toHaveText("4");
+
+  // A date is one after its first digit already. Nevertheless all of them get in.
+  const day = field("day", "From");
+  await day.focus();
+  await visitor.keyboard.type("07202025");
+  await expect(day).toHaveValue("2025-07-20");
+  await expect(day).toBeFocused();
+  await expect(count).toHaveText("2");
+  await visitor.keyboard.press("ArrowUp");
+  await expect(day).toHaveValue("2026-07-20");
+  await expect(count).toHaveText("1");
+  await visitor.locator("#q").focus();
+  await expect(day).toHaveValue("2026-05-02");
+  expect(problems).toEqual([]);
+});
+
 test("a table of one's own is put aside, comes back and can be cleared", async ({ page }) => {
   await openEditor(page);
   await openFile(page, boats);
   await expect(portal(page).locator(".site")).toHaveText("Harbour boats");
   await drawer(page, "Data").click();
-  await page.getByRole("button", { name: "Use sample data" }).click();
+  await page.getByRole("button", { name: "Use sample data" }).press("Enter");
   await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
+  // That button is gone. The keyboard goes on beside it.
   const back = page.getByRole("button", { name: "Bring back harbour boats.csv" });
-  await back.click();
+  await expect(back).toBeFocused();
+  await back.press("Enter");
   await expect(portal(page).locator(".site")).toHaveText("Harbour boats");
   await expect(back).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Use sample data" })).toBeFocused();
   await page.getByRole("button", { name: "Use sample data" }).click();
   await expect(back).toBeVisible();
 
@@ -712,6 +814,8 @@ test("the finished page finds, filters, leafs and keeps", async ({ page, context
   await expect(visitor.locator(".count strong")).toHaveText("11");
   await visitor.locator('fieldset[data-key="f-condition"] label', { hasText: "Holes" }).click();
   await expect(visitor.locator(".count strong")).toHaveText("2");
+  // The address follows within a moment.
+  await expect.poll(() => decodeURIComponent(visitor.url())).toContain("condition=");
   expect(decodeURIComponent(visitor.url())).toContain("kind=");
   const shared = visitor.url();
 
@@ -743,6 +847,42 @@ test("the finished page finds, filters, leafs and keeps", async ({ page, context
   await expect(visitor.locator(".listed li .title")).toHaveText(first ?? "");
   await shoot(visitor, "page-shortlist");
   await visitor.getByRole("link", { name: "Back to the results" }).click();
+  await visitor.getByRole("link", { name: "Clear filters" }).first().press("Enter");
+  await expect(visitor.locator(".count strong")).toHaveText("60");
+  // What was pressed is gone. The keyboard goes on at the results.
+  await expect(visitor.locator(".count")).toBeFocused();
+
+  // The next page starts at its top, for the keyboard too. "Back" leads to the one before.
+  const top = await visitor.locator(".card .title").first().textContent();
+  await visitor.locator('.pages a[rel="next"]').press("Enter");
+  await expect(visitor.locator(".card .title").first()).not.toHaveText(top ?? "");
+  await expect(visitor.locator(".count")).toBeFocused();
+  await expect(visitor.locator(".count")).toBeInViewport();
+  await visitor.goBack();
+  await expect(visitor.locator(".card .title").first()).toHaveText(top ?? "");
+
+  // However long a handle is dragged, the address ends at what is shown. Browsers stop listening after some hundred changes.
+  const handle = (end: "low" | "high") => visitor.locator(`input[data-range="year"][data-end="${end}"]`);
+  await handle("low").evaluate((slider) => {
+    if (!(slider instanceof HTMLInputElement)) return;
+    for (let step = 0; step < 400; step += 1) {
+      slider.value = String(Number(slider.min) + (step % 40));
+      slider.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+  const year = await handle("low").inputValue();
+  await expect.poll(() => visitor.url()).toContain(`year=${year}..`);
+  // Both handles at the far end: the one that can still move lies on top.
+  await handle("low").press("End");
+  await expect(handle("low")).toHaveValue(await handle("high").inputValue());
+  await settle(visitor, 100);
+  const track = await handle("low").boundingBox();
+  if (!track) throw new Error("no handles");
+  await visitor.mouse.move(track.x + track.width - 9, track.y + track.height / 2);
+  await visitor.mouse.down();
+  await visitor.mouse.move(track.x + track.width / 2, track.y + track.height / 2, { steps: 10 });
+  await visitor.mouse.up();
+  await expect(handle("low")).not.toHaveValue(await handle("high").inputValue());
   await visitor.getByRole("link", { name: "Clear filters" }).first().click();
   await expect(visitor.locator(".count strong")).toHaveText("60");
 
@@ -760,10 +900,29 @@ test("the finished page finds, filters, leafs and keeps", async ({ page, context
   await visitor.goto(address);
   await settle(visitor);
   await shoot(visitor, "page-phone");
+  // The next page starts at its top here as well.
+  await visitor.locator('.pages a[rel="next"]').click();
+  await expect(visitor.locator(".pages p")).toContainText("2");
+  await expect(visitor.locator(".count")).toBeInViewport();
+  await visitor.locator('.pages a[rel="prev"]').click();
+  await expect(visitor.locator(".pages a[rel=\"prev\"]")).toHaveCount(0);
+  await expect(visitor.locator(".count")).toBeInViewport();
+  await visitor.evaluate(() => window.scrollTo(0, 0));
+  // While filters are chosen a button says how many entries are left, and leads to them.
   await visitor.locator(".unfold").click();
+  await visitor.locator('fieldset[data-key="f-kind"] label', { hasText: "Parasol" }).click();
+  const show = visitor.getByRole("button", { name: "Show 7 entries" });
+  await expect(show).toBeInViewport({ ratio: 1 });
   await shoot(visitor, "page-phone-filters");
   expect(await overflow(visitor)).toEqual([]);
-  await visitor.locator(".unfold").click();
+  await show.click();
+  await expect(show).toBeHidden();
+  await expect(visitor.locator(".count strong")).toHaveText("7");
+  await expect(visitor.locator(".count")).toBeInViewport({ ratio: 1 });
+  await settle(visitor, 200);
+  await shoot(visitor, "page-phone-found");
+  await visitor.getByRole("link", { name: "Clear filters" }).click();
+  await expect(visitor.locator(".count strong")).toHaveText("60");
   for (const view of ["Table", "Gallery", "Timeline"]) {
     await visitor.locator(".views a", { hasText: view }).click();
     await settle(visitor, 200);
@@ -777,6 +936,24 @@ test("the finished page finds, filters, leafs and keeps", async ({ page, context
 
   expect(asked, "the page asks nobody for anything").toEqual([]);
   expect(problems).toEqual([]);
+});
+
+test("two tabs with the finished page have one shortlist", async ({ page, context }) => {
+  await openEditor(page);
+  const { html } = await download(page);
+  // On a web space this time.
+  await context.route("https://umbrellas.example/**", (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: html }));
+  const one = await context.newPage();
+  const two = await context.newPage();
+  await one.goto("https://umbrellas.example/");
+  await two.goto("https://umbrellas.example/#q=duck");
+  await one.locator(".card .keep").first().click();
+  await expect(two.locator(".mine b")).toHaveText("1");
+  await two.locator(".card .keep").first().click();
+  await expect(one.locator(".mine b")).toHaveText("2");
+  // What somebody was doing in the other one stays as it was.
+  await expect(two.locator("#q")).toHaveValue("duck");
+  await expect(one.locator(".count strong")).toHaveText("60");
 });
 
 test("on paper the page is black on white, complete and without buttons", async ({ page, context }) => {

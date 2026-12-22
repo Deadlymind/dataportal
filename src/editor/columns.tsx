@@ -68,6 +68,12 @@ export function Columns({ bench, lit, onLit }: { bench: Bench; lit: number | nul
     requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`[data-source="${source}"] .grip`)?.focus());
   };
 
+  /** Chosen in the list: the strip goes to its new group, and the keyboard with it. */
+  const settle = (source: number, role: Role) => {
+    move(source, { role });
+    requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`#column-${source}-role`)?.focus());
+  };
+
   const portal = useMemo(() => createPortal(page.data), [page]);
   /** What visitors will find in this column, in a few words. */
   const summary = ({ source, role, because }: Slot): string => {
@@ -112,7 +118,7 @@ export function Columns({ bench, lit, onLit }: { bench: Bench; lit: number | nul
             </button>
           ) : null}
         </div>
-        {open === source ? <Options slot={slot} heading={headings[source]} bench={bench} lang={lang} onRole={(next) => move(source, { role: next })} onEdit={(more, label) => edit(source, more, label)} /> : null}
+        {open === source ? <Options slot={slot} heading={headings[source]} bench={bench} lang={lang} onRole={(next) => settle(source, next)} onEdit={(more, label) => edit(source, more, label)} /> : null}
       </li>
     );
   };

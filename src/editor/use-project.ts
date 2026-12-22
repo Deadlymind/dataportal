@@ -140,6 +140,8 @@ export function useProject() {
           return "asked";
         }
         accept(next);
+        // What was said about the table before has no meaning any more.
+        toast.dismiss();
         toast.success(t("Opened {name}", { name }), {
           id: "opened",
           description: above
@@ -221,6 +223,7 @@ export function useProject() {
     let done = 0;
     const waiting = [...addresses];
     const halt = new AbortController();
+    toast.dismiss();
     const sign = working(t("Fetching the pictures…"), addresses.length, () => halt.abort());
     const work = async () => {
       for (let address = waiting.shift(); address && !halt.signal.aborted; address = waiting.shift()) {
@@ -306,7 +309,7 @@ export function useProject() {
 
   /* The page that comes out of it */
 
-  const page = useMemo(() => buildPage({ sheet: project.sheet, settings: project.settings, picture: pictureOf(project), fresh: project.fresh }, lang, rtl(), pageLabels()), [project, lang]);
+  const page = useMemo(() => buildPage({ sheet: project.sheet, settings: project.settings, picture: pictureOf(project), fresh: project.settings.marks === false ? [] : project.fresh }, lang, rtl(), pageLabels()), [project, lang]);
   const write = useCallback(async () => {
     const [{ finish }, { lettersFor }] = await Promise.all([import("@/portal/generate"), import("@/portal/letters")]);
     return finish(page, page.options.letters ? await lettersFor(page) : "");
