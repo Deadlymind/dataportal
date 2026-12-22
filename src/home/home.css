@@ -1,0 +1,61 @@
+.opening {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(320px, 1fr);
+  align-items: end;
+  gap: 24px clamp(32px, 5vw, 80px);
+  padding: 22px var(--side) 34px;
+}
+.opening h1 {
+  padding-bottom: 62px;
+  font-size: clamp(42px, 5.9vw, 92px);
+  line-height: 0.98;
+  letter-spacing: -0.028em;
+}
+.opening p {
+  max-width: 46ch;
+  font-size: clamp(18px, 1.35vw, 20px);
+}
+.opening-do {
+  margin-top: 20px;
+}
+.closing {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  padding: 20px var(--side) 96px;
+}
+.closing h2 {
+  font-size: clamp(40px, 5.9vw, 92px);
+  letter-spacing: -0.028em;
+  line-height: 1;
+}
+.closing p {
+  max-width: 56ch;
+  font-size: 19px;
+}
+.closing > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+}
+@media (max-width: 860px) {
+  .opening {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-top: 14px;
+    padding-bottom: 104px;
+  }
+  .opening h1 {
+    padding-bottom: 0;
+  }
+}
+@media (max-width: 560px) {
+  .opening .btn,
+  .closing :is(.btn, div) {
+    width: 100%;
+  }
+  .closing {
+    padding-bottom: 64px;
+  }
+}

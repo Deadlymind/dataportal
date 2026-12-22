@@ -1,0 +1,480 @@
+// What people do here, from the first search on the home page to the finished
+// file, which is opened and used like a visitor would.
+import { mkdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import AxeBuilder from "@axe-core/playwright";
+import { type Download, expect, type Page, test } from "@playwright/test";
+import * as XLSX from "xlsx";
+import { png, type Sample } from "./samples";
+import { overflow, settle, shoot, sizes, watch } from "./site";
+
+const csv = (name: string, lines: string[]): Sample => ({ name, mimeType: "text/csv", buffer: Buffer.from(`${lines.join("\n")}\n`) });
+const boats = csv("harbour boats.csv", [
+  "Boat,Type,Built,Length,Colours,Note,Skipper mail",
+  "Morning Star,Ketch,1951,14.2 m,\"red, white\",Leaks a little,ada@example.org",
+  "Little Auk,Dinghy,1988,3.1 m,blue,Rows better than it sails,bo@example.org",
+  "Grey Heron,Ketch,1964,12.8 m,\"grey, white\",Never late,cy@example.org",
+  "Old Pretender,Cutter,1939,16.0 m,black,Rebuilt twice,di@example.org",
+  "Saltwater Sue,Dinghy,2003,2.9 m,\"red, blue\",Smells of paint,ed@example.org",
+  "Two Brothers,Cutter,1972,11.5 m,green,Three owners,flo@example.org",
+]);
+
+const portal = (page: Page) => page.locator(".dp");
+const drawer = (page: Page, name: string) => page.locator(".chest-face", { hasText: name });
+
+async function openEditor(page: Page): Promise<void> {
+  await page.goto("/editor/");
+  await settle(page);
+  await expect(portal(page).locator(".card").first()).toBeVisible();
+}
+async function openFile(page: Page, sample: Sample): Promise<void> {
+  await page.locator('input[type="file"][accept*=".csv"][multiple]').first().setInputFiles(sample);
+}
+async function download(page: Page): Promise<{ html: string; name: string; file: string }> {
+  const [saved]: [Download, void] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /^Download page/ }).click()]);
+  return keep(saved);
+}
+async function keep(saved: Download) {
+  const name = saved.suggestedFilename();
+  const folder = path.join("e2e/.results", "downloads", `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  mkdirSync(folder, { recursive: true });
+  const file = path.resolve(folder, name);
+  await saved.saveAs(file);
+  return { name, file, html: readFileSync(file, "utf8") };
+}
+const serious = async (page: Page) => {
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  return violations.filter(({ impact }) => impact === "serious" || impact === "critical").map((found) => `${found.id}: ${found.nodes.slice(0, 3).map((node) => `${node.target.join(" ")} ${node.any[0]?.message ?? ""}`).join(" | ")}`);
+};
+
+/* The home page */
+
+test("the wall of drawers finds, filters and changes with its table", async ({ page }) => {
+  const problems = watch(page);
+  await page.goto("/");
+  await settle(page);
+  // It opens with something in it: ten yellow umbrellas in six of eight drawers.
+  await expect(page.locator(".tally")).toContainText("10 / 60");
+  await expect(page.locator(".drawer[data-open]")).toHaveCount(6);
+
+  const search = page.getByRole("textbox", { name: "Search all fields" });
+  await search.fill("rain");
+  await expect(page.locator(".cave mark").first()).toHaveText(/rain/i);
+  await shoot(page, "home-search-rain");
+  await search.fill("");
+  await page.locator(".asking-tabs button", { hasText: "Holes" }).click();
+  await page.locator(".asking-tabs button", { hasText: "Inside out" }).click();
+  await expect(page.locator(".tally")).toContainText("14 / 60");
+  await page.getByRole("spinbutton", { name: "From" }).fill("1980");
+  await page.getByRole("spinbutton", { name: "From" }).press("Enter");
+  await expect(page.locator(".tally strong")).not.toHaveText("14");
+  expect(page.url()).toContain("#");
+  await shoot(page, "home-filters");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+
+  // The same collection as cells. A changed cell is a changed card.
+  await search.fill("frog");
+  await expect(page.locator(".tally")).toContainText("1 / 60");
+  await page.locator(".doors button", { hasText: "Spreadsheet" }).click();
+  await settle(page, 500);
+  const cell = page.getByRole("textbox", { name: "Name, 42", exact: true });
+  await expect(cell).toHaveValue("Frog Captain");
+  await shoot(page, "home-spreadsheet");
+  await cell.fill("Frog Admiral");
+  await page.locator(".doors button", { hasText: "Drawers" }).click();
+  await expect(page.locator(".cave strong", { hasText: "Frog Admiral" })).toBeVisible();
+
+  // The state goes along into the editor.
+  await page.getByRole("button", { name: "Open this collection in the editor" }).click();
+  await page.waitForURL("**/editor/");
+  await expect(portal(page).locator(".card")).toHaveCount(1);
+  await expect(portal(page).locator(".card .title")).toHaveText("Frog Admiral");
+  await expect(portal(page).locator("#q")).toHaveValue("frog");
+  expect(problems).toEqual([]);
+});
+
+test("the wall works with the keyboard alone", async ({ page }) => {
+  await page.goto("/");
+  await settle(page);
+  await page.keyboard.press("/");
+  await expect(page.locator("[data-search-field]")).toBeFocused();
+  await page.keyboard.type("lighthouse");
+  await expect(page.locator(".tally")).not.toContainText("10 / 60");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  const name = await page.evaluate(() => document.activeElement?.querySelector("strong")?.textContent);
+  expect(name).toBeTruthy();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".turned")).toBeFocused();
+  await expect(page.locator(".turned h3")).toHaveText(name ?? "");
+  await settle(page, 600);
+  await shoot(page, "home-card-on-desk");
+  // On to the next card of the same search.
+  await page.locator(".desk-foot .leaf").last().click();
+  await expect(page.locator(".turned h3")).not.toHaveText(name ?? "");
+});
+
+test("the wall on a phone", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ viewport: sizes.phone, hasTouch: true, isMobile: true, baseURL });
+  const page = await context.newPage();
+  const problems = watch(page);
+  await page.goto("/");
+  await settle(page);
+  await page.locator("[data-search-field]").fill("tram");
+  await expect(page.locator(".drawer[data-open]").first()).toBeVisible();
+  await page.locator(".wall").evaluate((wall) => wall.scrollIntoView());
+  await settle(page, 500);
+  await shoot(page, "home-phone-search");
+  await page.locator(".cave a").first().tap();
+  await expect(page.locator(".turned")).toBeInViewport();
+  expect(await overflow(page)).toEqual([]);
+  expect(problems).toEqual([]);
+  await context.close();
+});
+
+test("the finished file on the home page keeps the secret", async ({ page }) => {
+  await page.goto("/");
+  await settle(page);
+  const file = page.locator("iframe");
+  await file.scrollIntoViewIfNeeded();
+  await expect(page.locator(".finished-size strong")).toHaveText(/\d/, { timeout: 20_000 });
+  await expect(page.locator(".finished-probe output")).toHaveText("0 times");
+  await page.locator("#probe").fill("Tram 9");
+  await expect(page.locator(".finished-probe output")).not.toHaveText("0 times");
+  await expect(page.frameLocator("iframe").locator(".card").first()).toBeVisible();
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download this file" }).click()]);
+  const { html } = await keep(saved);
+  for (const secret of ["Casimir Pell", "Miss Quill", "Handed in by"]) expect(html).not.toContain(secret);
+  expect(html).toContain("Professor Duck");
+  expect(html).not.toMatch(/(?:src|href)=["']?https?:/);
+});
+
+/* The editor */
+
+test("edits, undoes, saves and finds the draft again", async ({ page }) => {
+  const problems = watch(page);
+  await openEditor(page);
+  await shoot(page, "editor-sample");
+  await drawer(page, "Page").click();
+  const title = page.getByLabel("Website title");
+  await title.fill("Lost and dry");
+  await expect(portal(page).locator(".site")).toHaveText("Lost and dry");
+  await page.locator("body").press("ControlOrMeta+z");
+  await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
+  await page.locator("body").press("ControlOrMeta+y");
+  await expect(portal(page).locator(".site")).toHaveText("Lost and dry");
+  await page.locator(".looks label", { hasText: "Exhibition" }).click();
+  await expect(portal(page)).toHaveAttribute("data-look", "exhibition");
+  await settle(page, 300);
+  await shoot(page, "editor-exhibition");
+  await page.locator(".looks label", { hasText: "Ledger" }).click();
+  await settle(page, 300);
+  await shoot(page, "editor-ledger");
+
+  const { html, name } = await download(page);
+  expect(name).toBe("Lost and dry.html");
+  expect(html).toContain("<title>Lost and dry</title>");
+  expect(html).toContain('data-look="ledger"');
+  expect(html).not.toContain("Casimir Pell");
+  await expect(page.locator(".k-toast")).toContainText("Saved Lost and dry.html");
+  await shoot(page, "editor-saved");
+
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await settle(page);
+  await expect(portal(page).locator(".site")).toHaveText("Lost and dry");
+  await expect(portal(page)).toHaveAttribute("data-look", "ledger");
+
+  // The same work is listed on the privacy page, and can be cleared there.
+  await page.goto("/privacy/");
+  await expect(page.locator(".kept-here strong")).toHaveText("Lost and dry");
+  await page.getByRole("button", { name: "Clear saved work" }).click();
+  await expect(page.locator(".kept-here")).toContainText("Cleared.");
+  await page.goto("/editor/");
+  await settle(page);
+  await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
+  expect(problems).toEqual([]);
+});
+
+test("columns move by mouse, by key and by list", async ({ page }) => {
+  await openEditor(page);
+  const strip = (name: string) => page.locator(".strip:not(.ghost)", { hasText: name }).first();
+  const group = (role: string) => page.locator(`.columns section[data-role="${role}"]`);
+  await expect(group("hidden").locator(".strip")).toHaveCount(1);
+  await expect(strip("Handed in by")).toContainText("Looks private");
+
+  // Drag "Note" from the texts to the hidden ones.
+  await strip("Handed in by").scrollIntoViewIfNeeded();
+  const from = await group("text").locator(".strip-name").first().boundingBox();
+  const to = await strip("Handed in by").boundingBox();
+  if (!from || !to) throw new Error("not on screen");
+  await page.mouse.move(from.x + 40, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 60, to.y + 10, { steps: 8 });
+  await expect(page.locator(".ghost")).toBeVisible();
+  await settle(page, 200);
+  await shoot(page, "editor-dragging");
+  await page.mouse.up();
+  await expect(group("hidden").locator(".strip")).toHaveCount(2);
+  await expect(page.locator(".ghost")).toHaveCount(0);
+
+  // With the keys: "Year" climbs from the numbers into the categories.
+  await expect(portal(page).locator('fieldset[data-key="r-year"]')).toBeVisible();
+  await page.getByRole("button", { name: "Move Year" }).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(group("category").locator(".strip", { hasText: "Year" })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Move Year" })).toBeFocused();
+  await expect(portal(page).locator('fieldset[data-key="f-year"]')).toBeVisible();
+
+  // With the list, and a name of its own for visitors.
+  await group("category").locator(".strip-name", { hasText: "Found at" }).click();
+  await page.getByLabel("Name for visitors").fill("Left at");
+  await expect(portal(page).locator("legend", { hasText: "Left at" })).toBeVisible();
+  await shoot(page, "editor-column-options");
+  await page.getByLabel("Use as").selectOption("hidden");
+  await expect(portal(page).locator("legend", { hasText: "Left at" })).toHaveCount(0);
+  await page.locator("body").press("ControlOrMeta+z");
+  await expect(portal(page).locator("legend", { hasText: "Left at" })).toBeVisible();
+});
+
+test("opens a table, takes cells, pictures and the next version", async ({ page }) => {
+  const problems = watch(page);
+  await openEditor(page);
+  await openFile(page, boats);
+  await expect(portal(page).locator(".site")).toHaveText("Harbour boats");
+  await expect(portal(page).locator(".card")).toHaveCount(6);
+  // Mail addresses start hidden, units and lists are understood.
+  await expect(page.locator('.columns [data-role="hidden"] .strip')).toContainText("Skipper mail");
+  await expect(portal(page).locator('fieldset[data-key="f-colours"] .value', { hasText: "red" }).locator("b")).toHaveText("2");
+  await expect(portal(page).locator('fieldset[data-key="r-length"]')).toBeVisible();
+
+  // A cell changed in the table changes the card.
+  await page.locator(".tools-doors button", { hasText: "Table" }).click();
+  await settle(page, 200);
+  await shoot(page, "editor-table");
+  await page.getByRole("textbox", { name: "Boat, row 3" }).fill("Little Awk");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("textbox", { name: "Boat, row 4" })).toBeFocused();
+  await page.locator(".tools-doors button", { hasText: "Page" }).click();
+  await expect(portal(page).locator(".title", { hasText: "Little Awk" })).toBeVisible();
+
+  // Pictures named like the entries find their places without a column.
+  await drawer(page, "Table").click();
+  await page.locator('input[type="file"][accept^="image"]').setInputFiles([png(900, 600, undefined, "Grey Heron.png"), png(400, 400, (x, y) => [40, (x * 200) / 400, (y * 220) / 400, 255], "two-brothers.png")]);
+  await expect(page.locator(".k-toast")).toContainText("2 pictures taken in");
+  await expect(portal(page).locator(".card img.picture")).toHaveCount(2);
+  await shoot(page, "editor-pictures");
+
+  // The next version: one new, one changed, one gone.
+  const next = csv("harbour boats 2.csv", boats.buffer.toString().trim().split("\n").filter((line) => !line.startsWith("Old Pretender")).map((line) => line.replace("Little Auk", "Little Awk").replace("Never late", "Late once")).concat("Pelican,Ketch,2011,13.0 m,yellow,New in June,gil@example.org"));
+  await openFile(page, next);
+  const dialog = page.getByRole("dialog", { name: /What is new in/ });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator(".parts button").nth(0)).toContainText("1");
+  await expect(dialog.locator(".parts button").nth(2)).toContainText("1");
+  await dialog.locator(".parts button").nth(1).click();
+  await expect(dialog.locator("ins", { hasText: "Late once" })).toBeVisible();
+  await shoot(page, "editor-versions");
+  expect(await serious(page)).toEqual([]);
+  await dialog.getByRole("button", { name: "Use this version" }).click();
+  await expect(portal(page).locator(".title", { hasText: "Pelican" })).toBeVisible();
+  await expect(portal(page).locator(".new")).toHaveCount(1);
+  await expect(portal(page).locator(".title", { hasText: "Old Pretender" })).toHaveCount(0);
+
+  // Only some rows go out.
+  await page.getByLabel("Publish rows").selectOption({ label: "Choose by Type" });
+  await page.locator(".ticks.many label", { hasText: "Ketch" }).click();
+  await expect(portal(page).locator(".card")).toHaveCount(3);
+  const { html } = await download(page);
+  expect(html).not.toContain("Morning Star");
+  expect(html).not.toContain("example.org");
+  expect(html).toContain("Little Awk");
+  expect(problems).toEqual([]);
+});
+
+test("reads a workbook with dates and changes the worksheet", async ({ page }) => {
+  await openEditor(page);
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([["Cover page"]]), "Cover");
+  const trips = XLSX.utils.aoa_to_sheet([["Trip", "Day", "Guests"], ["Islands", new Date(Date.UTC(2025, 2, 4)), 12], ["Night sail", new Date(Date.UTC(2025, 6, 19)), 8], ["Seals", new Date(Date.UTC(2026, 4, 2)), 15]], { cellDates: true });
+  XLSX.utils.book_append_sheet(book, trips, "Trips");
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([["Guest", "Shoes"], ["Ann", "wet"], ["Bob", "dry"]]), "Guests");
+  await openFile(page, { name: "season.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: XLSX.write(book, { type: "buffer", bookType: "xlsx" }) });
+  await expect(portal(page).locator(".site")).toHaveText("Season");
+  await expect(portal(page).locator('fieldset[data-key="r-day"] input[type="date"]').first()).toHaveValue("2025-03-04");
+  await portal(page).locator(".views a", { hasText: "Timeline" }).click();
+  await expect(portal(page).locator(".period").first()).toHaveText("2025");
+  await drawer(page, "Table").click();
+  await page.getByLabel("Worksheet").selectOption("Guests");
+  await expect(portal(page).locator(".title", { hasText: "Ann" })).toBeVisible();
+});
+
+test("says what is wrong with a file and keeps the table that is open", async ({ page }) => {
+  await openEditor(page);
+  await openFile(page, csv("empty.csv", [""]));
+  await expect(page.locator(".k-toast")).toBeVisible();
+  await openFile(page, { name: "broken.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("this is no workbook") });
+  await expect(page.locator(".k-toast").last()).toContainText("broken.xlsx");
+  await shoot(page, "editor-error");
+  await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
+
+  // Pasted cells: the button waits for a second line.
+  await page.getByRole("button", { name: "Paste cells" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Paste a table" });
+  await expect(dialog.getByRole("button", { name: "Use table" })).toBeDisabled();
+  await dialog.getByRole("textbox").fill("Tree\tHeight\nOld oak\t21\nThin birch\t14\nThe pine\t33");
+  await shoot(page, "editor-paste");
+  await dialog.getByRole("button", { name: "Use table" }).click();
+  await expect(portal(page).locator(".card")).toHaveCount(3);
+});
+
+test("the editor on a phone", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ viewport: sizes.phone, hasTouch: true, isMobile: true, baseURL, acceptDownloads: true });
+  const page = await context.newPage();
+  const problems = watch(page);
+  await openEditor(page);
+  await shoot(page, "editor-phone");
+  await drawer(page, "Columns").tap();
+  await settle(page, 300);
+  await shoot(page, "editor-phone-columns");
+  await drawer(page, "Page").tap();
+  await page.getByLabel("Website title").fill("Pocket museum");
+  await expect(portal(page).locator(".site")).toHaveText("Pocket museum");
+  await shoot(page, "editor-phone-page");
+  await drawer(page, "Page").tap();
+  await page.getByRole("button", { name: "Undo" }).tap();
+  await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
+  await page.getByRole("button", { name: "Redo" }).tap();
+  const { html } = await download(page);
+  expect(html).toContain("<title>Pocket museum</title>");
+  expect(await overflow(page)).toEqual([]);
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await settle(page);
+  await expect(portal(page).locator(".site")).toHaveText("Pocket museum");
+  expect(problems).toEqual([]);
+  await context.close();
+});
+
+/* The file itself, opened from the disk */
+
+test("the finished page finds, filters, leafs and keeps", async ({ page, context }) => {
+  await openEditor(page);
+  const { file } = await download(page);
+  const address = pathToFileURL(file).href;
+  const visitor = await context.newPage();
+  const problems = watch(visitor);
+  const asked: string[] = [];
+  visitor.on("request", (request) => {
+    if (!/^(file|data|blob):/.test(request.url())) asked.push(request.url());
+  });
+  await visitor.setViewportSize(sizes.desktop);
+  await visitor.goto(address);
+  await settle(visitor);
+  await expect(visitor.locator("h1")).toHaveText("Museum of Lost Umbrellas");
+  await expect(visitor.locator(".count")).toContainText("60");
+  await shoot(visitor, "page-cards");
+
+  // Several values in one column widen, a second column narrows.
+  await visitor.locator('fieldset[data-key="f-kind"] label', { hasText: "Parasol" }).click();
+  await visitor.locator('fieldset[data-key="f-kind"] label', { hasText: "Paper" }).click();
+  await expect(visitor.locator(".count strong")).toHaveText("11");
+  await visitor.locator('fieldset[data-key="f-condition"] label', { hasText: "Holes" }).click();
+  await expect(visitor.locator(".count strong")).toHaveText("2");
+  expect(decodeURIComponent(visitor.url())).toContain("kind=");
+  const shared = visitor.url();
+
+  // The same address shows the same view to somebody else.
+  const other = await context.newPage();
+  await other.goto(shared);
+  await expect(other.locator(".count strong")).toHaveText("2");
+  await other.close();
+
+  // An entry has a page of its own, with the next one of the same search.
+  await visitor.locator(".card .title a").first().click();
+  await expect(visitor.locator(".entry .title")).toBeFocused();
+  await settle(visitor, 200);
+  await shoot(visitor, "page-entry");
+  const first = await visitor.locator(".entry .title").textContent();
+  await visitor.locator('.steps a[rel="next"]').click();
+  await expect(visitor.locator(".entry .title")).not.toHaveText(first ?? "");
+  await visitor.goBack();
+  await expect(visitor.locator(".entry .title")).toHaveText(first ?? "");
+  await visitor.locator(".entry .keep").click();
+  await visitor.getByRole("link", { name: "Back to the results" }).click();
+  await expect(visitor.locator(".count strong")).toHaveText("2");
+
+  // The shortlist survives a reload.
+  await expect(visitor.locator(".mine b")).toHaveText("1");
+  await visitor.reload();
+  await expect(visitor.locator(".mine b")).toHaveText("1");
+  await visitor.locator(".mine").click();
+  await expect(visitor.locator(".listed li .title")).toHaveText(first ?? "");
+  await shoot(visitor, "page-shortlist");
+  await visitor.getByRole("link", { name: "Back to the results" }).click();
+  await visitor.getByRole("link", { name: "Clear filters" }).first().click();
+  await expect(visitor.locator(".count strong")).toHaveText("60");
+
+  for (const view of ["Table", "Gallery", "Timeline"]) {
+    await visitor.locator(".views a", { hasText: view }).click();
+    await settle(visitor, 200);
+    await shoot(visitor, `page-${view.toLowerCase()}`);
+    expect(await overflow(visitor)).toEqual([]);
+  }
+  await visitor.locator("#q").fill("zeppelin");
+  await expect(visitor.locator(".nothing")).toBeVisible();
+  await visitor.locator("#q").fill("");
+
+  await visitor.setViewportSize(sizes.phone);
+  await visitor.goto(address);
+  await settle(visitor);
+  await shoot(visitor, "page-phone");
+  await visitor.locator(".unfold").click();
+  await shoot(visitor, "page-phone-filters");
+  expect(await overflow(visitor)).toEqual([]);
+
+  expect(asked, "the page asks nobody for anything").toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test("the finished page is accessible in every look and theme", async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await openEditor(page);
+  await drawer(page, "Page").click();
+  for (const look of ["Index cards", "Exhibition", "Ledger"]) {
+    await page.locator(".looks label", { hasText: look }).click();
+    const { file } = await download(page);
+    for (const theme of ["light", "dark"] as const) {
+      const visitor = await context.newPage();
+      await visitor.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await visitor.goto(pathToFileURL(file).href);
+      await settle(visitor);
+      expect(await serious(visitor), `${look} in ${theme}`).toEqual([]);
+      await shoot(visitor, `page-${look.toLowerCase().replace(" ", "-")}-${theme}`);
+      await visitor.goto(`${pathToFileURL(file).href}#entry=professor-duck`);
+      await expect(visitor.locator(".entry .title")).toHaveText("Professor Duck");
+      expect(await serious(visitor), `entry, ${look} in ${theme}`).toEqual([]);
+      if (theme === "light") await shoot(visitor, `page-${look.toLowerCase().replace(" ", "-")}-entry`);
+      await visitor.close();
+    }
+  }
+});
+
+test("the drawers of the editor are accessible", async ({ page }) => {
+  await openEditor(page);
+  for (const name of ["Page", "Table"]) {
+    await drawer(page, name).click();
+    await settle(page, 200);
+    await shoot(page, `editor-drawer-${name.toLowerCase()}`);
+    expect(await serious(page), name).toEqual([]);
+  }
+  await page.locator(".tools-doors button", { hasText: "Table" }).click();
+  expect(await serious(page)).toEqual([]);
+  await page.locator(".tools-doors button", { hasText: "Page" }).click();
+  await page.getByRole("button", { name: "Preview site" }).click();
+  await settle(page, 300);
+  await shoot(page, "editor-whole");
+  await page.getByRole("button", { name: "Close preview" }).click();
+  await expect(portal(page).locator(".card").first()).toBeVisible();
+});

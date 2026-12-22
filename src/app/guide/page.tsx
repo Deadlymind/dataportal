@@ -1,6 +1,88 @@
-import { pageMetadata, Guide } from "../pages";
+import { pageMetadata } from "@/site/product";
+import { Trace } from "@/site/trace";
+import "@/site/pages.css";
 
 export const metadata = pageMetadata("/guide/", "How it works");
-export default function Page() {
-  return <Guide />;
+
+const keys: { keys: string[]; does: string }[] = [
+  { keys: ["Ctrl", "O"], does: "Open a spreadsheet" },
+  { keys: ["Ctrl", "S"], does: "Download page" },
+  { keys: ["Ctrl", "Z"], does: "Undo" },
+  { keys: ["Ctrl", "Shift", "Z"], does: "Redo" },
+  { keys: ["Ctrl", "E"], does: "Page or table" },
+  { keys: ["/"], does: "Search the page" },
+  { keys: ["↑", "↓"], does: "Move a column, on its handle" },
+  { keys: ["?"], does: "All keys" },
+];
+
+export default function Guide() {
+  return (
+    <article className="read">
+      <h1>One row, one card</h1>
+      <Trace />
+      <section className="chapter">
+        <h2>Get the table ready</h2>
+        <div>
+          <p>Use a header row with a short name for each column.</p>
+          <ul className="points">
+            <li>Every row below it becomes one entry. Empty rows are skipped.</li>
+            <li>CSV, TSV, Excel and ODS files work, up to 8 MB, 10,000 rows and 80 columns.</li>
+            <li>A cell can hold several values, such as “red, white”. Say so in the options of the column.</li>
+            <li>For pictures, write the file name or the web address into a column.</li>
+          </ul>
+        </div>
+      </section>
+      <section className="chapter">
+        <h2>Put each column to work</h2>
+        <div>
+          <p>The editor looks at your columns and makes a first suggestion. Drag a column behind another guide card, or pick its job from the list in its options.</p>
+          <p>Columns that look like mail addresses or phone numbers start out hidden. Check the others yourself: only you know what is private.</p>
+        </div>
+      </section>
+      <section className="chapter">
+        <h2>Add the pictures</h2>
+        <div>
+          <p>Drop a folder onto the editor. Pictures are matched by their file name, or by the name of the entry, and made smaller before they go into the file.</p>
+          <p>Pictures with a web address stay where they are until you fetch them. Some sites do not allow that. Their pictures then need a connection.</p>
+        </div>
+      </section>
+      <section className="chapter">
+        <h2>Publish it</h2>
+        <div>
+          <p>Download page gives you one HTML file with everything in it. It needs no server and no database.</p>
+          <ul className="points">
+            <li>Put it on any web space, or send it by mail.</li>
+            <li>Open it from a disk or a USB stick. It works without a connection.</li>
+            <li>Every search has an address. Copy it from the address bar and others see the same entries.</li>
+          </ul>
+        </div>
+      </section>
+      <section className="chapter">
+        <h2>Bring in the next version</h2>
+        <div>
+          <p>Open the newer table over the old one. You see what is new, changed and gone, and your settings stay. New columns are hidden until you use them.</p>
+        </div>
+      </section>
+      <section className="chapter">
+        <h2>Keys</h2>
+        <div>
+          <dl className="keys">
+            {keys.map(({ keys: list, does }) => (
+              <div key={does}>
+                <dt>{does}</dt>
+                <dd>
+                  {list.map((key) => (
+                    <kbd key={key}>{key}</kbd>
+                  ))}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <a className="btn main" href="/editor/">
+            Open editor
+          </a>
+        </div>
+      </section>
+    </article>
+  );
 }

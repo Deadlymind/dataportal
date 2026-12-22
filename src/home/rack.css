@@ -1,0 +1,145 @@
+.rack {
+  --cm: 2.7px;
+  --head: 62px;
+  position: relative;
+  padding: 88px 0 72px;
+  overflow-x: clip;
+}
+.rack-words {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 18px 56px;
+  padding: 0 var(--side) 44px;
+}
+.rack h2 {
+  font-size: clamp(32px, 4.4vw, 60px);
+}
+.rack-words p {
+  max-width: 52ch;
+  font-size: 19px;
+}
+.rail {
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass) transparent;
+}
+.rail:focus-visible {
+  outline-offset: -3px;
+}
+.rail > ol {
+  position: relative;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  padding: 0 var(--side) 26px calc(var(--side) + 54px);
+  background: repeating-linear-gradient(transparent 0 calc(25 * var(--cm) - 1px), var(--line) 0 calc(25 * var(--cm))) 0 calc(var(--head) + 11px) / 100% calc(100 * var(--cm) + 1px) no-repeat;
+}
+/* The rail itself */
+.rail > ol::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: var(--head);
+  inset-inline: 0;
+  height: 9px;
+  background: linear-gradient(var(--brass-lit) 0 3px, var(--brass) 3px 7px, var(--brass-shade) 7px);
+}
+.rail > ol > li {
+  position: relative;
+  padding-inline-end: 26px;
+}
+.rail > ol > li > p {
+  display: grid;
+  align-content: end;
+  height: var(--head);
+  padding: 0 8px 10px;
+  font: 600 18px/1 var(--serif);
+  white-space: nowrap;
+}
+.rail ul {
+  position: relative;
+  display: flex;
+  height: calc(118 * var(--cm));
+}
+.rail button {
+  display: block;
+  width: 40px;
+  height: 100%;
+  padding: 0 3px;
+  border: 0;
+  background: none;
+  transform-origin: 50% 4px;
+}
+.rail button svg {
+  display: block;
+  transition: transform 0.18s;
+  transform-origin: 50% 8px;
+}
+.rail button:focus-visible {
+  outline-offset: -2px;
+}
+.rail ul > li[data-near] svg {
+  transform: rotate(5deg);
+}
+.rail ul > li[data-off] svg {
+  opacity: 0.22;
+}
+.rail ul > li[data-near][data-off] svg {
+  opacity: 0.7;
+}
+.rail-scale {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 0;
+  height: 0;
+  margin-top: calc(-1 * (118 * var(--cm) + 26px - 11px) - 10px);
+}
+.rail-scale span {
+  position: absolute;
+  inset-inline-start: 0;
+  padding: 1px 10px 1px var(--side);
+  background: var(--stone);
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+.rack-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) auto auto minmax(0, 1.6fr);
+  align-items: baseline;
+  gap: 6px 34px;
+  margin: 24px var(--side) 0;
+  padding: 18px 26px 16px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--rule);
+  background: var(--card);
+  font-size: 18px;
+}
+.rack-label strong {
+  font: 600 27px/1.15 var(--serif);
+}
+@media (max-width: 760px) {
+  .rack {
+    --cm: 2.7px;
+    padding-block: 64px 48px;
+  }
+  .rack-words {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 28px;
+  }
+  .rack-label {
+    grid-template-columns: auto auto 1fr;
+    gap: 6px 20px;
+    min-height: 152px;
+    align-content: start;
+    padding: 14px 18px;
+  }
+  .rack-label :is(strong, span:last-child) {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,349 @@
+/* The workspace fills the window below the header. Steel around, paper inside. */
+.bench-top {
+  --chest: clamp(300px, 25vw, 372px);
+  position: relative;
+  display: grid;
+  grid-template: "tools export" 62px "chest floor" minmax(0, 1fr) / var(--chest) minmax(0, 1fr);
+  grid-template-areas: "tools tools export" "chest floor floor";
+  grid-template-columns: var(--chest) minmax(0, 1fr) auto;
+  height: calc(100dvh - 68px);
+  min-height: 560px;
+  background: var(--carcass);
+  color: var(--on-drawer);
+}
+.bench-top > .tools {
+  grid-area: tools;
+}
+.bench-top > .export {
+  grid-area: export;
+}
+.bench-top > .chest {
+  grid-area: chest;
+}
+.bench-top > .floor {
+  grid-area: floor;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-inline: 12px;
+  background: var(--drawer);
+  box-shadow: inset 0 2px var(--drawer-lit), inset 0 -3px var(--drawer-shade);
+}
+.tools button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 4px 13px;
+  border: 0;
+  background: none;
+  color: var(--on-drawer);
+  line-height: 1.15;
+  text-align: start;
+}
+.tools button:hover:not(:disabled) {
+  background: var(--drawer-lit);
+}
+.tools button:disabled {
+  color: color-mix(in srgb, var(--on-drawer) 45%, var(--drawer));
+  cursor: default;
+}
+.bench-top .tools :focus-visible,
+.chest-face:focus-visible {
+  outline-color: var(--ring-dark);
+}
+.tools-open {
+  font-weight: 600;
+}
+.tools-doors {
+  display: flex;
+  margin-inline: auto;
+  background: var(--drawer-shade);
+}
+.tools .tools-doors button {
+  padding-inline: 18px;
+}
+.tools .tools-doors button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+}
+.tools-steps {
+  display: flex;
+}
+.tools .tools-steps button {
+  width: 42px;
+  justify-content: center;
+  padding: 0;
+}
+.export.btn {
+  min-height: 62px;
+  padding-inline: 28px;
+  clip-path: none;
+  font-size: 18px;
+}
+.export.btn:disabled {
+  opacity: 1;
+  background: var(--tab-shade);
+}
+.export small {
+  min-width: 4.6em;
+  font-size: 15px;
+  font-weight: 400;
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* The chest: three fronts, and the open one stands above its contents. */
+.chest {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 6px 0 6px 6px;
+}
+[dir="rtl"] .chest {
+  padding: 6px 6px 6px 0;
+}
+.chest section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.chest section[data-open] {
+  flex: 1;
+}
+.chest h2 {
+  flex: none;
+  letter-spacing: 0;
+}
+.chest-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 20px 11px 14px;
+  border: 0;
+  background: var(--drawer);
+  box-shadow: inset 0 2px var(--drawer-lit), inset 0 -3px var(--drawer-shade);
+}
+[dir="rtl"] .chest-face {
+  padding: 10px 14px 11px 20px;
+}
+.chest-face:hover {
+  background: color-mix(in srgb, var(--drawer) 82%, var(--drawer-lit));
+}
+.chest-face:focus-visible {
+  outline-offset: -5px;
+}
+.chest-label {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 6px 10px 4px;
+  border: 4px solid var(--brass);
+  background: #fbfcfa;
+  box-shadow: 0 0 0 1px var(--brass-shade), inset 0 0 0 1px var(--brass-shade);
+  color: #0c3032;
+  font: 600 18px/1.2 var(--serif);
+  text-align: start;
+}
+.chest-label small {
+  min-width: 0;
+  overflow: hidden;
+  color: #46605f;
+  font: 400 15px/1.2 var(--sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chest-face i {
+  flex: none;
+  width: 46px;
+  height: 18px;
+  border-radius: 2px 2px 23px 23px / 2px 2px 16px 16px;
+  background: var(--brass);
+  box-shadow: inset 0 3px var(--brass-lit), 0 0 0 1px var(--brass-shade), 0 4px 0 1px var(--drawer-shade);
+}
+.chest [data-open] .chest-face {
+  background: var(--drawer-lit);
+}
+.chest-inside {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--cave);
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass) transparent;
+}
+.chest-inside:not([data-drawer="columns"]) {
+  background: var(--card);
+}
+
+.floor {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+.floor > .stage {
+  grid-area: 1 / 1;
+}
+.floor-cells {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px;
+  background: var(--carcass);
+}
+.busy {
+  position: absolute;
+  z-index: 3;
+  inset-block-end: 28px;
+  inset-inline: 0;
+  display: grid;
+  gap: 8px;
+  width: min(420px, calc(100% - 32px));
+  margin-inline: auto;
+  padding: 14px 18px 16px;
+  border-top: 8px solid var(--tab);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.busy progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--tab);
+}
+
+@media (max-width: 1180px) {
+  .tools-paste {
+    display: none !important;
+  }
+}
+@media (max-width: 860px) {
+  /* The page on top, the three fronts and the download as a bar at the thumb. */
+  .bench-top {
+    grid-template: "tools tools" 54px "floor floor" minmax(0, 1fr) "chest export" auto / minmax(0, 1fr) auto;
+    height: calc(100dvh - 60px);
+    min-height: 480px;
+  }
+  .tools {
+    gap: 2px;
+    padding-inline: 6px;
+  }
+  .tools-open {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding-inline: 8px !important;
+    font-size: 15px;
+  }
+  .tools .tools-doors button {
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 15px;
+  }
+  .tools .tools-steps button {
+    width: 40px;
+    min-height: 44px;
+  }
+  .chest {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px 3px 3px 0;
+  }
+  .chest section {
+    display: contents;
+  }
+  .chest h2 {
+    display: grid;
+  }
+  .chest-face {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    min-height: 60px;
+    padding: 6px 5px 9px !important;
+  }
+  .chest-label {
+    width: 100%;
+    flex: none;
+    justify-content: center;
+    min-height: 0;
+    padding: 3px 4px 2px;
+    border-width: 2px;
+    font-size: 15px;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .chest-label small {
+    display: none;
+  }
+  .chest-face i {
+    width: 30px;
+    height: 10px;
+  }
+  .chest-inside {
+    position: absolute;
+    z-index: 4;
+    inset-inline: 0;
+    inset-block-end: calc(66px + env(safe-area-inset-bottom));
+    height: min(62dvh, 100% - 130px);
+    border-top: 10px solid var(--drawer);
+    box-shadow: 0 -1px var(--drawer-lit);
+    animation: pull-up 0.18s ease-out;
+  }
+  .bench-top:not([data-ready]) .chest-inside {
+    display: none;
+  }
+  .export.btn {
+    flex-direction: column;
+    gap: 1px;
+    align-self: stretch;
+    max-width: 34vw;
+    min-height: 66px;
+    padding: 6px 12px;
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  .export > svg {
+    display: none;
+  }
+  .export small {
+    min-width: 0;
+    font-size: 14px;
+  }
+  .bench-top {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .floor-cells {
+    padding: 6px;
+  }
+}
+@keyframes pull-up {
+  from {
+    translate: 0 24%;
+  }
+}
+@media (max-width: 420px) {
+  .tools-open {
+    font-size: 0;
+    gap: 0;
+  }
+}

@@ -1,5 +1,6 @@
-import { Home } from "./pages";
-import { product as p } from "./product";
+import { Home } from "@/home/home";
+import { product } from "@/site/product";
+
 export default function Page() {
   return (
     <>
@@ -7,9 +8,9 @@ export default function Page() {
         {JSON.stringify({
           "@context": "https://schema.org",
           "@type": "WebApplication",
-          name: p.name,
-          url: p.url,
-          description: p.headline,
+          name: product.name,
+          url: product.url,
+          description: product.headline,
           applicationCategory: "UtilitiesApplication",
           operatingSystem: "Any",
           offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
