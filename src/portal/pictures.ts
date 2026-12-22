@@ -92,23 +92,29 @@ export async function prepare(file: Blob, name: string, limit: number): Promise<
 }
 
 /** Fetches a picture from its address, when that site lets other pages read it. */
-export async function fetchPicture(address: string, limit: number): Promise<Picture> {
-  const response = await fetch(address, { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20_000) });
+export async function fetchPicture(address: string, limit: number, stop: AbortSignal): Promise<Picture> {
+  const response = await fetch(address, { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.any([stop, AbortSignal.timeout(20_000)]) });
   if (!response.ok) throw new Error(String(response.status));
   return prepare(await response.blob(), address, limit);
 }
 
-/** All files of a drop, also those inside folders. Must be called while the drop is being handled. */
+/** All files of a drop, also those inside folders. What cannot be read is left out. Must be called while the drop is being handled. */
 export async function filesIn(transfer: DataTransfer): Promise<File[]> {
   const entries = [...transfer.items].flatMap((item) => item.webkitGetAsEntry?.() ?? []);
   if (!entries.length) return [...transfer.files];
   const read = async (entry: FileSystemEntry): Promise<File[]> => {
-    if (entry.isFile) return [await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject))];
+    if (entry.isFile)
+      return new Promise<File[]>((resolve) => {
+        (entry as FileSystemFileEntry).file(
+          (file) => resolve([file]),
+          () => resolve([]),
+        );
+      });
     const reader = (entry as FileSystemDirectoryEntry).createReader();
     const all: File[] = [];
     for (;;) {
       // A folder comes in portions of a hundred.
-      const portion = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
+      const portion = await new Promise<FileSystemEntry[]>((resolve) => reader.readEntries(resolve, () => resolve([])));
       if (!portion.length) return all;
       for (const one of portion) all.push(...(await read(one)));
       if (all.length > 5000) return all;

@@ -1,11 +1,12 @@
 "use client";
 import { removeKey } from "@/kit";
+import { asideOf } from "@/kit/keep";
 import "@/site/pages.css";
 
 export default function ErrorPage({ reset }: { reset: () => void }) {
   // Work that cannot be shown would come back with every visit. It can be left behind here.
   const startAfresh = async () => {
-    await removeKey("editor").catch(() => undefined);
+    await Promise.all(["editor", asideOf("editor")].map((key) => removeKey(key).catch(() => undefined)));
     location.reload();
   };
   return (

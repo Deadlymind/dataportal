@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { utils, write } from "xlsx";
+import { readTable } from "./open.shared";
 import { decodeText, getSheet, parseText, readBook, visibleSheets } from "./read";
 import { headingsOf, toCsv, toSheet } from "./table";
 
@@ -75,6 +76,29 @@ it("keeps real dates of a workbook as days, however they are written", async () 
   expect(table.rows[0]).toEqual(["15.03.2024", "12:00"]);
   // Excel writes its short date in the habit of the reader.
   expect(table.rows[1][0]).toBe("16.03.24");
+});
+
+it("shows computed numbers without noise and does not believe in impossible dates", async () => {
+  const source = utils.book_new();
+  const sheet = utils.aoa_to_sheet([["Length", "Day"], [14.2 * 3, 45366], [0.1 + 0.2, 1e10], [4006381333931, 45367]]);
+  for (const cell of ["B2", "B3", "B4"]) sheet[cell].z = "yyyy-mm-dd";
+  utils.book_append_sheet(source, sheet, "Boats");
+  const table = await getSheet(await readBook(write(source, { type: "array", bookType: "xlsx" })), "Boats", "en");
+  expect(table.rows.map((row) => row[0])).toEqual(["42.6", "0.3", "4006381333931"]);
+  expect(table.rows.map((row) => row[1])).toEqual(["2024-03-15", "10000000000", "2024-03-16"]);
+  const day = Date.UTC(2024, 2, 15) / 864e5;
+  expect(table.days).toEqual({ 1: [day, null, day + 1] });
+});
+
+it("goes by what a file holds and not by what it is called", async () => {
+  const source = utils.book_new();
+  utils.book_append_sheet(source, utils.aoa_to_sheet([["Boat"], ["Grey Heron"]]), "Fleet");
+  const open = (name: string, content: BlobPart) => readTable({ file: new File([content], name), language: "en" });
+  expect((await open("export.csv", write(source, { type: "array", bookType: "xlsx" }))).worksheets).toEqual(["Fleet"]);
+  expect((await open("export.xls", "Boat\tPrice\nGrey Heron\t3,50")).sheet.rows).toEqual([["Grey Heron", "3,50"]]);
+  await expect(open("export.xls", "<html><table><tr><td>Boat</td></tr></table></html>")).rejects.toThrow(/workbook/);
+  await expect(open("broken.xlsx", new Uint8Array([1, 0, 2, 0]))).rejects.toThrow(/workbook/);
+  await expect(open("empty.csv", "")).rejects.toThrow(/empty/);
 });
 
 it("writes a table back without starting a formula in somebody's spreadsheet", () => {

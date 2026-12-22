@@ -125,7 +125,7 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
               <span>Drawers by</span>
               <select value={by} data-user-content="" onChange={(event) => setBy(Number(event.target.value))}>
                 {portal.facets
-                  .filter(({ column, values }) => values.length <= slots && !column.split)
+                  .filter(({ column }) => !column.split)
                   .map(({ column }) => (
                     <option key={column.key} value={column.source}>
                       {column.name}
@@ -153,22 +153,24 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
           {door === "drawers" ? (
             <ol className="drawers">
               {Array.from({ length: slots }, (_, place) => {
-                const value = drawers.values[place];
-                if (!value) return <li key={`empty-${place}`} className="drawer blank" aria-hidden="true" />;
-                const found = survey.rows.filter((row) => drawers.of[row].includes(place));
+                // A kind somebody has just made up needs a place too: the last drawer takes all that are left.
+                const inside = (value: number) => value === place || (place === slots - 1 && value > place);
+                const name = drawers.values.flatMap(({ text }, value) => (inside(value) ? [text] : [])).join(", ");
+                if (!name) return <li key={`empty-${place}`} className="drawer blank" aria-hidden="true" />;
+                const found = survey.rows.filter((row) => drawers.of[row].some(inside));
                 // Whoever sorts wants to see the order, so sorting opens the drawers too.
-                const open = byHand[value.text] ?? ((narrowed || query.sort !== "") && found.length > 0);
+                const open = byHand[name] ?? ((narrowed || query.sort !== "") && found.length > 0);
                 return (
                   <Drawer
-                    key={value.text}
-                    name={value.text}
+                    key={name}
+                    name={name}
                     place={place}
-                    total={value.total}
+                    total={drawers.of.filter((own) => own.some(inside)).length}
                     rows={found}
                     open={open}
                     words={words}
                     museum={museum}
-                    onToggle={() => setByHand((before) => ({ ...before, [value.text]: !open }))}
+                    onToggle={() => setByHand((before) => ({ ...before, [name]: !open }))}
                     onOpen={onOpen}
                     nameOf={nameOf}
                   />

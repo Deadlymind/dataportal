@@ -86,14 +86,16 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
     }
     return [out, text.slice(from)];
   };
-  /** Addresses in a text become links, and nothing else does. */
-  const linked = (text: string, words: readonly string[]): Piece =>
-    text.split(/(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]]|[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,})/gi).map((part, at) => {
+  /** Addresses in a text become links, and nothing else does. Most texts have none and are not searched for them. */
+  const linked = (text: string, words: readonly string[]): Piece => {
+    if (!/@|:\/\//.test(text)) return marked(text, words);
+    return text.split(/(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]]|[^\s@<>"]{1,64}@[^\s@<>"]+\.[a-z]{2,})/gi).map((part, at) => {
       if (at % 2 === 0) return marked(part, words);
       const web = /^https?:/i.test(part);
       const short = web ? part.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "") : part;
       return html`<a class="out" href="${web ? part : `mailto:${part}`}"${raw(web ? ' target="_blank" rel="noopener noreferrer"' : "")}>${short.length > 46 ? `${short.slice(0, 44)}…` : short}</a>`;
     });
+  };
 
   const page = (state: State): string => {
     const { query, kept } = state;

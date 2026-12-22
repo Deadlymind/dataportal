@@ -258,6 +258,17 @@
   border-top: 10px solid var(--tab);
   background: var(--card);
 }
+.kept-here ul {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kept-here li + li {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
 .kept-here strong {
   font: 600 23px/1.2 var(--serif);
   overflow-wrap: anywhere;

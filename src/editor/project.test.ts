@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import type { Album } from "../portal/pictures";
 import { compare } from "../portal/compare";
 import { parseText } from "../portal/read";
-import { addRow, dropRow, openedProject, pictureOf, setCell, withPictures, withVersion } from "./project";
+import { addRow, dropRow, isUntouched, openedProject, pictureOf, sampleProject, setCell, withPictures, withVersion } from "./project";
 
 const boats = () => openedProject({ sheet: parseText("Boat,Type,Sail no\nGrey Heron,Ketch,K-1\nTwo Brothers,Lugger,K-2\nLittle Auk,Ketch,K-3"), worksheets: [] }, "boats.csv", "Boats", "en");
 const files = (...names: string[]): Album => Object.fromEntries(names.map((name) => [name, { name, data: `data:${name}`, width: 1, height: 1 }]));
@@ -52,6 +52,15 @@ it("keeps the pictures and the names when the next version comes in", () => {
   expect(next.fresh).toEqual([0]);
   // Another heading for the names: they still are the names.
   expect(roleOf(read("Name,Type,Sail no\nPelican,Ketch,K-4\nTwo Brothers,Lugger,K-2"), "Name")).toBe("title");
+});
+
+it("knows the sample as it was, also after it was stored", () => {
+  const sample = sampleProject();
+  expect(isUntouched(structuredClone(sample))).toBe(true);
+  expect(isUntouched(setCell(sample, 0, 0, "Somebody"))).toBe(false);
+  expect(isUntouched({ ...sample, settings: { ...sample.settings, look: "ledger" } })).toBe(false);
+  expect(isUntouched({ ...sample, album: files("one.jpg") })).toBe(false);
+  expect(isUntouched(boats())).toBe(false);
 });
 
 it("changes, adds and removes rows without touching the table before", () => {

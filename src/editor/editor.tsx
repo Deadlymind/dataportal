@@ -51,13 +51,13 @@ export function Editor() {
   useEffect(() => {
     const drop = (event: DragEvent) => {
       const { dataTransfer } = event;
-      if (!dataTransfer || !hasFolder(dataTransfer)) return;
+      if (pasting || !dataTransfer || !hasFolder(dataTransfer)) return;
       event.preventDefault();
       void filesIn(dataTransfer).then((files) => take(files.filter(({ name }) => !name.startsWith("."))));
     };
     window.addEventListener("drop", drop, true);
     return () => window.removeEventListener("drop", drop, true);
-  }, [take]);
+  }, [pasting, take]);
 
   const file = t("File");
   const view = t("View");
@@ -119,7 +119,15 @@ export function Editor() {
           {tool(t("Redo"), bench.redo, bench.canRedo, <Redo2 size={20} aria-hidden="true" />)}
         </div>
       </div>
-      <button type="button" className="btn main export" disabled={Boolean(busy)} onClick={() => void bench.download()}>
+      {/* Not "disabled" while it works: a button that is loses the focus, and whoever uses the keyboard starts from the top again. */}
+      <button
+        type="button"
+        className="btn main export"
+        aria-disabled={Boolean(busy)}
+        onClick={() => {
+          if (!busy) void bench.download();
+        }}
+      >
         <Download size={19} aria-hidden="true" />
         <span>{t("Download page")}</span>
         <small>{weight ? readableSize(weight) : ""}</small>
@@ -153,12 +161,20 @@ export function Editor() {
             <Cells bench={bench} onLit={setLit} />
           </div>
         ) : null}
+        <p className="hide" role="status">
+          {busy?.text}
+        </p>
         {busy ? (
-          <div className="busy" role="status">
+          <div className="busy">
             <p>
               {busy.text}
               {busy.all ? ` ${busy.done} / ${busy.all}` : ""}
             </p>
+            {busy.stop ? (
+              <button type="button" onClick={busy.stop}>
+                {t("Cancel")}
+              </button>
+            ) : null}
             <progress {...(busy.all ? { value: busy.done, max: busy.all } : {})} aria-label={busy.text} />
           </div>
         ) : null}

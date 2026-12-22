@@ -1,6 +1,7 @@
 // What people do here, from the first search on the home page to the finished
 // file, which is opened and used like a visitor would.
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
@@ -44,6 +45,21 @@ async function keep(saved: Download) {
   await saved.saveAs(file);
   return { name, file, html: readFileSync(file, "utf8") };
 }
+/** The title of the work that is stored in this browser. */
+const storedTitle = (page: Page) => () =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const open = indexedDB.open("loadout");
+        open.onsuccess = () => {
+          const draft = open.result.transaction("drafts").objectStore("drafts").get("editor");
+          draft.onsuccess = () => {
+            open.result.close();
+            resolve(draft.result?.value.settings.title);
+          };
+        };
+      }),
+  );
 const serious = async (page: Page) => {
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   return violations.filter(({ impact }) => impact === "serious" || impact === "critical").map((found) => `${found.id}: ${found.nodes.slice(0, 3).map((node) => `${node.target.join(" ")} ${node.any[0]?.message ?? ""}`).join(" | ")}`);
@@ -105,6 +121,20 @@ test("the wall of drawers finds, filters and changes with its table", async ({ p
   await expect(portal(page).locator(".card .title")).toHaveText("Frog Admiral");
   await expect(portal(page).locator("#q")).toHaveValue("frog");
   expect(problems).toEqual([]);
+});
+
+test("a kind that somebody makes up finds a place in the last drawer", async ({ page }) => {
+  await page.goto("/");
+  await settle(page);
+  await page.getByRole("textbox", { name: "Search all fields" }).fill("");
+  await page.locator(".doors button", { hasText: "Spreadsheet" }).click();
+  await page.getByRole("textbox", { name: "Kind, 61", exact: true }).fill("Umbrella hat");
+  await page.locator(".doors button", { hasText: "Drawers" }).click();
+  await expect(page.locator(".drawer")).toHaveCount(8);
+  await expect(page.locator(".drawer .holder-name").last()).toContainText(", Umbrella hat");
+  const inside = await page.locator(".drawer .holder-count").allTextContents();
+  expect(inside.reduce((sum, count) => sum + Number(count), 0)).toBe(60);
+  await expect(page.locator(".by select option:checked")).toHaveText("Kind");
 });
 
 test("the wall works with the keyboard alone", async ({ page }) => {
@@ -325,6 +355,21 @@ test("edits, undoes, saves and finds the draft again", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test("a change that was undone stays undone after the next visit", async ({ page }) => {
+  await openEditor(page);
+  await drawer(page, "Design").click();
+  await page.getByLabel("Website title").fill("Lost and dry");
+  await expect.poll(storedTitle(page)).toBe("Lost and dry");
+  await drawer(page, "Data").click();
+  await expect(page.getByText(/^Saved on this device at/)).toBeVisible();
+  await page.locator("body").press("ControlOrMeta+z");
+  await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
+  await expect.poll(storedTitle(page)).toBe("Museum of Lost Umbrellas");
+  await page.reload();
+  await settle(page, 600);
+  await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
+});
+
 test("columns move by mouse, by key and by list", async ({ page }) => {
   await openEditor(page);
   const strip = (name: string) => page.locator(".strip:not(.ghost)", { hasText: name }).first();
@@ -438,14 +483,137 @@ test("reads a workbook with dates and changes the worksheet", async ({ page }) =
   await drawer(page, "Data").click();
   await page.getByLabel("Worksheet").selectOption("Guests");
   await expect(portal(page).locator(".title", { hasText: "Ann" })).toBeVisible();
+
+  // Another table comes and goes again. The worksheets are still those of the first one.
+  await openFile(page, boats);
+  await expect(portal(page).locator(".site")).toHaveText("Harbour boats");
+  await expect(page.getByLabel("Worksheet")).toHaveCount(0);
+  await page.locator("body").press("ControlOrMeta+z");
+  await expect(portal(page).locator(".title", { hasText: "Ann" })).toBeVisible();
+  await page.getByLabel("Worksheet").selectOption("Trips");
+  await expect(portal(page).locator(".title", { hasText: "Night sail" })).toBeVisible();
+});
+
+test("a table of one's own is put aside, comes back and can be cleared", async ({ page }) => {
+  await openEditor(page);
+  await openFile(page, boats);
+  await expect(portal(page).locator(".site")).toHaveText("Harbour boats");
+  await drawer(page, "Data").click();
+  await page.getByRole("button", { name: "Use sample data" }).click();
+  await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
+  const back = page.getByRole("button", { name: "Bring back harbour boats.csv" });
+  await back.click();
+  await expect(portal(page).locator(".site")).toHaveText("Harbour boats");
+  await expect(back).toHaveCount(0);
+  await page.getByRole("button", { name: "Use sample data" }).click();
+  await expect(back).toBeVisible();
+
+  // What waits is listed as well, not only what is open.
+  await page.goto("/privacy/");
+  await expect(page.locator(".kept-here strong")).toHaveText("Harbour boats");
+  await settle(page);
+  await page.locator(".kept-here").scrollIntoViewIfNeeded();
+  await shoot(page, "privacy-kept");
+  await page.getByRole("button", { name: "Clear saved work" }).click();
+  await expect(page.locator(".kept-here")).toContainText("Cleared.");
+  await page.goto("/editor/");
+  await settle(page);
+  await drawer(page, "Data").click();
+  await expect(page.getByRole("button", { name: "Open a spreadsheet" }).last()).toBeVisible();
+  await expect(back).toHaveCount(0);
+});
+
+test("a file that arrives early does not lose against the draft of the last visit", async ({ page }) => {
+  await openEditor(page);
+  await drawer(page, "Design").click();
+  await page.getByLabel("Website title").fill("Lost and dry");
+  await expect.poll(storedTitle(page)).toBe("Lost and dry");
+  // A slow disk: the page is ready long before the storage answers.
+  await page.addInitScript(() => {
+    const open = IDBFactory.prototype.open;
+    const success = Object.getOwnPropertyDescriptor(IDBRequest.prototype, "onsuccess");
+    IDBFactory.prototype.open = function (...given) {
+      const request = open.apply(this, given);
+      Object.defineProperty(request, "onsuccess", { set: (answer: (event: Event) => void) => success?.set?.call(request, (event: Event) => setTimeout(() => answer.call(request, event), 4000)) });
+      return request;
+    };
+  });
+  await page.goto("/editor/");
+  await settle(page, 0);
+  await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
+  await openFile(page, boats);
+  await expect(portal(page).locator(".site")).toHaveText("Harbour boats");
+  await page.locator("body").press("ControlOrMeta+z");
+  await expect(portal(page).locator(".site")).toHaveText("Lost and dry");
+});
+
+test("a dropped folder brings its table and its pictures", async ({ page }) => {
+  await openEditor(page);
+  const folder = mkdtempSync(path.join(tmpdir(), "harbour-"));
+  mkdirSync(path.join(folder, "photos", "older"), { recursive: true });
+  writeFileSync(path.join(folder, "boats.csv"), boats.buffer);
+  writeFileSync(path.join(folder, "photos", "Grey Heron.png"), png(300, 200).buffer);
+  writeFileSync(path.join(folder, "photos", "older", "two-brothers.png"), png(200, 200, () => [13, 74, 77, 255]).buffer);
+  writeFileSync(path.join(folder, "photos", "licence.txt"), "Licence,Of\nThese pictures,nobody\n");
+  const cdp = await page.context().newCDPSession(page);
+  const drag = (type: "dragEnter" | "dragOver" | "drop") => cdp.send("Input.dispatchDragEvent", { type, x: 760, y: 480, data: { items: [], files: [folder], dragOperationsMask: 1 } });
+  await drag("dragEnter");
+  await drag("dragOver");
+  await expect(page.locator(".k-veil")).toBeVisible();
+  await settle(page, 300);
+  await shoot(page, "editor-drop");
+  await drag("drop");
+  await expect(page.locator(".k-veil")).toHaveCount(0);
+  await expect(portal(page).locator(".site")).toHaveText("Boats");
+  await expect(portal(page).locator(".card")).toHaveCount(6);
+  await expect(portal(page).locator(".card img.picture")).toHaveCount(2);
+});
+
+test("pictures at web addresses are fetched into the file, and a slow site can be given up", async ({ page }) => {
+  const photo = (shade: number) => png(640, 420, (x, y) => [shade, (x * 160) / 640, (y * 200) / 420, 255]).buffer;
+  const open = { "access-control-allow-origin": "*" };
+  // One site lets others read its pictures, one shows them only, and one never answers.
+  await page.route("https://open.example/**", (route) => route.fulfill({ contentType: "image/png", headers: open, body: photo(route.request().url().length * 4) }));
+  await page.route("https://closed.example/**", (route) => route.fulfill({ contentType: "image/png", body: photo(40) }));
+  await page.route("https://slow.example/**", () => undefined);
+  await openEditor(page);
+  await openFile(page, csv("lighthouses.csv", ["Lighthouse,Coast,Photo", "Tall Meg,North,https://open.example/meg.png", "Old Stump,North,https://open.example/old-stump.png", "Grumpy,South,https://closed.example/grumpy.png"]));
+  await expect(portal(page).locator(".site")).toHaveText("Lighthouses");
+  await drawer(page, "Data").click();
+  const fetchAll = page.getByRole("button", { name: "Fetch them into the file" });
+  await fetchAll.click();
+  await expect(page.locator(".k-toast", { hasText: "1 picture stays on the web." })).toBeVisible();
+  await settle(page, 400);
+  await shoot(page, "editor-fetched");
+  const { html } = await download(page);
+  expect(html.match(/data:image\/(?:webp|png|jpeg);base64/g)).toHaveLength(2);
+  expect(html).toContain("https://closed.example/grumpy.png");
+  expect(html).not.toContain("open.example");
+
+  await openFile(page, csv("piers.csv", ["Pier,Length,Seen from", "West Pier,320 m,https://open.example/west.png", "Pier of Sighs,41 m,https://slow.example/sighs.png"]));
+  await expect(portal(page).locator(".site")).toHaveText("Piers");
+  await fetchAll.click();
+  const busy = page.locator(".busy");
+  await expect(busy).toContainText("1 / 2");
+  await expect(fetchAll).toBeDisabled();
+  await settle(page, 600);
+  await shoot(page, "editor-busy");
+  await page.setViewportSize(sizes.phone);
+  await settle(page, 300);
+  await shoot(page, "editor-busy-phone");
+  await busy.getByRole("button", { name: "Cancel" }).click();
+  await expect(busy).toHaveCount(0);
+  // What had arrived by then stays.
+  await expect(portal(page).locator('.card img.picture[src^="data:"]')).toHaveCount(1);
 });
 
 test("says what is wrong with a file and keeps the table that is open", async ({ page }) => {
   await openEditor(page);
   await openFile(page, csv("empty.csv", [""]));
   await expect(page.locator(".k-toast")).toBeVisible();
-  await openFile(page, { name: "broken.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("this is no workbook") });
+  await openFile(page, { name: "broken.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("PK\u0003\u0004 and then the disk was full") });
   await expect(page.locator(".k-toast").last()).toContainText("broken.xlsx");
+  await expect(page.locator(".k-toast").last()).toContainText("This file does not look like a workbook.");
   await settle(page, 400);
   await shoot(page, "editor-error");
   await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
@@ -481,6 +649,12 @@ test("the editor on a phone", async ({ browser, baseURL }) => {
   const { html } = await download(page);
   expect(html).toContain("<title>Pocket museum</title>");
   expect(await overflow(page)).toEqual([]);
+  // The message about it stands above the bar and covers no button.
+  await expect(page.locator(".k-toast").last()).toContainText("Pocket museum.html");
+  await settle(page, 400);
+  await shoot(page, "editor-phone-saved");
+  const [message, bar] = await Promise.all([page.locator(".k-toast").last().boundingBox(), page.locator(".export").boundingBox()]);
+  expect((message?.y ?? 0) + (message?.height ?? 0)).toBeLessThan(bar?.y ?? 0);
   await page.waitForTimeout(1200);
   await page.reload();
   await settle(page);

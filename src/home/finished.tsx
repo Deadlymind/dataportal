@@ -23,7 +23,7 @@ function useFile({ built }: Museum) {
       if (active) setFile(done);
     };
     // Typing in the table above should stay quick: the file waits for a pause.
-    const timer = setTimeout(() => void write(), 700);
+    const timer = setTimeout(() => void write().catch(() => undefined), 700);
     return () => {
       active = false;
       clearTimeout(timer);
@@ -100,7 +100,7 @@ export function Finished({ museum }: { museum: Museum }) {
             {file ? plural(times, "{count} time", "{count} times") : ""}
           </output>
           <p data-user-content="">
-            {word === secret
+            {secret && word === secret && !times
               ? t("{name} handed in the first umbrella. That column is hidden, so the file has never heard of the name.", { name: secret })
               : t("The names in the column “{column}” are hidden. Try one of them, or a word that is on the cards, such as {word}.", { column: sheet.headers[columns.finder], word: open })}
           </p>

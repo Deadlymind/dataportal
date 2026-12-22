@@ -87,7 +87,7 @@ html:has(.bench-top):has(.k-sheet[open]) {
   clip-path: none;
   font-size: 18px;
 }
-.export.btn:disabled {
+.export.btn[aria-disabled="true"] {
   opacity: 1;
   background: var(--tab-shade);
 }
@@ -211,22 +211,51 @@ html:has(.bench-top):has(.k-sheet[open]) {
   padding: 14px;
   background: var(--carcass);
 }
+/* In the middle, where neither messages nor drawers cover it */
 .busy {
   position: absolute;
   z-index: 3;
-  inset-block-end: 28px;
-  inset-inline: 0;
+  inset: 0;
   display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
   width: min(420px, calc(100% - 32px));
-  margin-inline: auto;
-  padding: 14px 18px 16px;
+  height: fit-content;
+  margin: auto;
+  padding: 10px 18px 16px;
   border-top: 8px solid var(--tab);
   background: var(--card);
   color: var(--ink);
   box-shadow: 0 0 0 1px var(--line);
+  /* Most work is done before anybody could read this. */
+  animation: busy-in 0.15s 0.3s backwards;
+}
+@keyframes busy-in {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+.busy p {
+  min-height: 44px;
+  align-content: center;
+}
+.busy button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--teal);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.busy button:hover {
+  color: var(--ink);
 }
 .busy progress {
+  grid-column: 1 / -1;
   width: 100%;
   height: 8px;
   accent-color: var(--tab);
@@ -238,6 +267,10 @@ html:has(.bench-top):has(.k-sheet[open]) {
   }
 }
 @media (max-width: 860px) {
+  /* Messages stand above the bar. */
+  :root:has(.bench-top) {
+    --k-toast-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
   /* The page on top, the three fronts and the download as a bar at the thumb. */
   .bench-top {
     grid-template: "tools tools" 54px "floor floor" minmax(0, 1fr) "chest export" auto / minmax(min-content, 1fr) minmax(84px, auto);
@@ -342,6 +375,10 @@ html:has(.bench-top):has(.k-sheet[open]) {
   }
   .floor-cells {
     padding: 6px;
+  }
+  /* The drawers come up from below. */
+  .busy {
+    margin-top: 12px;
   }
 }
 @keyframes pull-up {

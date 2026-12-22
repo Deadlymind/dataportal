@@ -31,7 +31,9 @@ const uniqueIn = (sheet: Sheet, column: number): boolean => {
 function pair(old: readonly string[], next: readonly string[]): { pairs: [before: number, row: number][]; added: number[]; gone: number[] } {
   const waiting = new Map<string, number[]>();
   old.forEach((mark, row) => {
-    waiting.set(mark, [...(waiting.get(mark) ?? []), row]);
+    const rows = waiting.get(mark);
+    if (rows) rows.push(row);
+    else waiting.set(mark, [row]);
   });
   const pairs: [number, number][] = [];
   const added: number[] = [];

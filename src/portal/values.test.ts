@@ -22,6 +22,9 @@ it("keeps units, signs and gaps", () => {
   expect(readNumbers(["€3.50", "€12"])).toMatchObject({ values: [3.5, 12], before: "€", step: 0.01 });
   expect(readNumbers(["-4", "−5", "(6)", "+7"])?.values).toEqual([-4, -5, -6, 7]);
   expect(readNumbers(["1893", "2024"])).toMatchObject({ plain: true, step: 1 });
+  // Fine decimals keep their full length, and 10 ** -4 would not be exactly this step.
+  expect(readNumbers(["51.507351", "-0.127758"])).toMatchObject({ values: [51.507351, -0.127758], step: 0.000001 });
+  expect(readNumbers(["0.0021", "0.0104"])).toMatchObject({ step: 0.0001 });
 });
 
 it("does not take codes, phone numbers and names for amounts", () => {

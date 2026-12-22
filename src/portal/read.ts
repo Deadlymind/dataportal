@@ -124,6 +124,9 @@ export async function readBook(buffer: ArrayBuffer): Promise<WorkBook> {
 
 export const visibleSheets = (book: WorkBook): string[] => book.SheetNames.filter((_, index) => !book.Workbook?.Sheets?.[index]?.Hidden);
 
+/** A number as a cell without a format shows it: whole numbers in full, others without the noise of the arithmetic. */
+const general = (value: number): string => String(Number.isInteger(value) ? value : Number(value.toPrecision(11)));
+
 /** Excel writes this format as the country of the reader does, so a fixed text would be wrong. */
 const localDate = /^m\/d\/yy( h:mm)?$/i;
 
@@ -164,10 +167,12 @@ export async function getSheet(book: WorkBook, name: string, language?: string):
   function textOf(cell: CellObject | undefined): [text: string, day: number | null] {
     if (cell?.v === undefined || cell.v === null) return ["", null];
     if (cell.t !== "n" || typeof cell.v !== "number") return [utils.format_cell(cell), null];
-    if (!cell.z || cell.z === "General") return [String(cell.v), null];
+    if (!cell.z || cell.z === "General") return [general(cell.v), null];
     const format = String(cell.z);
     // 25569 is 1 January 1970. Times of day without a date stay texts.
     if (!SSF.is_date(format) || cell.v < 61) return [utils.format_cell(cell), null];
+    // Behind the year 9999 there are no dates any more, whatever the format of the cell says.
+    if (cell.v + shift >= 2958466) return [general(cell.v), null];
     const day = Math.floor(cell.v) - 25569 + shift;
     const inShort = () => short.format(new Date(day * 864e5));
     if (localDate.test(format)) return [inShort(), day];

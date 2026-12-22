@@ -93,7 +93,8 @@ export function buildPage(source: Source, lang: string, rtl: boolean, labels: La
   });
   const rows = origin.map((_, row) => columns.map((column, at) => (column.role === "picture" ? pictureCell(all[at][row]) : all[at][row])));
   const title = columns.findIndex(({ role }) => role === "title");
-  const fresh = source.fresh?.length ? origin.flatMap((row, at) => (source.fresh?.includes(row) ? [at] : [])) : [];
+  const added = new Set(source.fresh);
+  const fresh = origin.flatMap((row, at) => (added.has(row) ? [at] : []));
 
   return {
     data: {

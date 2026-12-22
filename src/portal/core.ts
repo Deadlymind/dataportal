@@ -270,8 +270,8 @@ export function createPortal(data: PortalData) {
   const latin = { numberingSystem: "latn", timeZone: "UTC", calendar: "gregory" };
   const dates = new Intl.DateTimeFormat(lang, { ...latin, dateStyle: "medium" });
   const months = new Intl.DateTimeFormat(lang, { ...latin, month: "long", year: "numeric" });
-  const plain = new Intl.NumberFormat(lang, { numberingSystem: "latn", useGrouping: false, maximumFractionDigits: 3 });
-  const grouped = new Intl.NumberFormat(lang, { numberingSystem: "latn", maximumFractionDigits: 3 });
+  const plain = new Intl.NumberFormat(lang, { numberingSystem: "latn", useGrouping: false, maximumFractionDigits: 8 });
+  const grouped = new Intl.NumberFormat(lang, { numberingSystem: "latn", maximumFractionDigits: 8 });
   const inWords = (value: number, column: PortalColumn): string => {
     if (column.role === "date") return dates.format(new Date(value * 864e5));
     const { before = "", after = "" } = column;

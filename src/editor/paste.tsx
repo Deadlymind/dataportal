@@ -1,6 +1,6 @@
 "use client";
 import { type RefObject, useEffect, useRef, useState } from "react";
-import { t } from "@/i18n";
+import { plural, t } from "@/i18n";
 import type { Bench } from "./use-project";
 import "./dialogs.css";
 
@@ -51,7 +51,7 @@ export function PasteDialog({ bench, open, onClose, back }: { bench: Bench; open
           </select>
         </div>
         <div className="dialog-foot">
-          <p className="quiet">{lines > 1 ? t("{count} lines", { count: lines }) : t("Include a header row and at least one row of data.")}</p>
+          <p className="quiet">{lines > 1 ? plural(lines, "{count} line", "{count} lines") : t("Include a header row and at least one row of data.")}</p>
           <button type="button" className="btn" onClick={onClose}>
             {t("Cancel")}
           </button>

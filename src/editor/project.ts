@@ -12,7 +12,14 @@ import { pictureName } from "../portal/values";
 import { museum, pictureFor } from "../sample/museum";
 import { sampleSettings, sampleTitle } from "../sample/settings";
 
-export type Origin = { kind: "sample" | "file" | "paste"; name: string; worksheet?: string; worksheets: string[] };
+export type Origin = {
+  kind: "sample" | "file" | "paste";
+  name: string;
+  worksheet?: string;
+  worksheets: string[];
+  /** The workbook itself, for its other worksheets. It belongs to the project, so undo brings the right one back. */
+  file?: File;
+};
 export type Project = {
   sheet: Sheet;
   settings: Settings;
@@ -32,11 +39,18 @@ export const sampleProject = (sheet: Sheet = museum()): Project => ({
   fresh: [],
 });
 
-export function openedProject({ sheet, worksheet, worksheets }: Opened, name: string, title: string, language: string, kind: Origin["kind"] = "file"): Project {
+/** Whether this is the sample as it was, in the language of the visitor. */
+export function isUntouched({ sheet, settings, origin, album }: Project): boolean {
+  if (origin.kind !== "sample" || Object.keys(album).length) return false;
+  const first = sampleProject();
+  return JSON.stringify([sheet.rows, settings]) === JSON.stringify([first.sheet.rows, first.settings]);
+}
+
+export function openedProject({ sheet, worksheet, worksheets }: Opened, name: string, title: string, language: string, kind: Origin["kind"] = "file", file?: File): Project {
   return {
     sheet,
     settings: defaults(sheet, title, language),
-    origin: { kind, name, worksheets, ...(worksheet ? { worksheet } : {}) },
+    origin: { kind, name, worksheets, ...(worksheet ? { worksheet } : {}), ...(worksheets.length > 1 && file ? { file } : {}) },
     album: {},
     pictureSize: "medium",
     fresh: [],

@@ -138,13 +138,15 @@ export function StyleDrawer({ bench }: { bench: Bench }) {
           {views.map((view) => {
             const can = possible.includes(view);
             const on = chosen.includes(view) && can;
+            const last = on && chosen.filter((one) => possible.includes(one)).length === 1;
+            const why = last ? t("At least one layout stays") : can ? "" : view === "gallery" ? t("Needs a column with pictures") : t("Needs a column with dates or years");
             return (
               <li key={view}>
                 <label>
-                  <input type="checkbox" checked={on} disabled={!can || (on && chosen.filter((one) => possible.includes(one)).length === 1)} onChange={() => setViews(on ? chosen.filter((one) => one !== view) : [...chosen, view])} />
+                  <input type="checkbox" checked={on} disabled={!can || last} onChange={() => setViews(on ? chosen.filter((one) => one !== view) : [...chosen, view])} />
                   <span>
                     {t(viewNames[view])}
-                    {can ? null : <small>{view === "gallery" ? t("Needs a column with pictures") : t("Needs a column with dates or years")}</small>}
+                    {why ? <small>{why}</small> : null}
                   </span>
                 </label>
               </li>
@@ -154,7 +156,7 @@ export function StyleDrawer({ bench }: { bench: Bench }) {
         <div className="pair-of-fields">
           <div className="field">
             <label htmlFor="page-first">{t("First view")}</label>
-            <select id="page-first" value={chosen[0]} onChange={(event) => setViews(chosen, event.target.value as View)}>
+            <select id="page-first" value={bench.page.options.views[0] ?? ""} onChange={(event) => setViews(chosen, event.target.value as View)}>
               {views
                 .filter((view) => chosen.includes(view) && possible.includes(view))
                 .map((view) => (

@@ -22,6 +22,7 @@ function End({ value, extent, portal, name, onDone }: { value: number; extent: E
   const [typed, setTyped] = useState(text);
   useEffect(() => setTyped(text), [text]);
   const done = () => {
+    if (typed === text) return;
     const next = portal.read(typed, column);
     onDone(next);
     // The field shows what counts, also when something impossible was typed.

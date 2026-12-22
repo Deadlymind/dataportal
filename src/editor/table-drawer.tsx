@@ -12,6 +12,8 @@ import { headingsOf } from "@/portal/table";
 import type { Bench } from "./use-project";
 import "./forms.css";
 
+/** So many values of a column can be ticked one by one. */
+const most = 200;
 const sizeNames: Record<PictureSize, string> = { small: "Small", medium: "Medium", large: "Large" };
 const pictureFiles = "image/*,.avif,.webp,.svg";
 
@@ -42,7 +44,7 @@ export function TableDrawer({ bench, onOpen, onPaste }: { bench: Bench; onOpen: 
         <p>
           {plural(sheet.rows.length, "{count} row", "{count} rows")}, {plural(sheet.headers.length, "{count} column", "{count} columns")}
         </p>
-        {draft.refused ? <p className="warn">{t("This browser keeps no drafts. Download the page before you leave.")}</p> : kept ? <p className="quiet">{kept}</p> : null}
+        {draft.refused ? <p className="warn">{t("This browser keeps no drafts. Download the page before you leave.")}</p> : draft.pending || kept ? <p className="quiet">{draft.pending ? t("Saving…") : kept}</p> : null}
         <div className="row">
           <button type="button" className="btn" onClick={onOpen}>
             <FolderOpen size={18} aria-hidden="true" />
@@ -62,7 +64,7 @@ export function TableDrawer({ bench, onOpen, onPaste }: { bench: Bench; onOpen: 
           {earlier ? (
             <button type="button" className="link" onClick={() => bench.bringBack(earlier)}>
               <RotateCcw size={16} aria-hidden="true" />
-              {t("Bring back {name}", { name: earlier.project.origin.name })}
+              {t("Bring back {name}", { name: earlier.origin.name })}
             </button>
           ) : null}
         </div>
@@ -71,7 +73,9 @@ export function TableDrawer({ bench, onOpen, onPaste }: { bench: Bench; onOpen: 
             <label htmlFor="worksheet">{t("Worksheet")}</label>
             <select id="worksheet" value={origin.worksheet} onChange={(event) => bench.openWorksheet(event.target.value)}>
               {origin.worksheets.map((name) => (
-                <option key={name}>{name}</option>
+                <option key={name} value={name}>
+                  {name}
+                </option>
               ))}
             </select>
             <small>{t("Check for hidden data, especially in XLS and ODS files. Changing worksheets resets publication settings.")}</small>
@@ -164,7 +168,14 @@ export function TableDrawer({ bench, onOpen, onPaste }: { bench: Bench; onOpen: 
         {page.away.length ? (
           <>
             <p>{plural(page.away.length, "{count} picture is still on the web.", "{count} pictures are still on the web.")}</p>
-            <button type="button" className="btn" onClick={() => void bench.fetchPictures(page.away)}>
+            <button
+              type="button"
+              className="btn"
+              aria-disabled={Boolean(bench.busy)}
+              onClick={() => {
+                if (!bench.busy) void bench.fetchPictures(page.away);
+              }}
+            >
               {t("Fetch them into the file")}
             </button>
           </>
@@ -242,7 +253,7 @@ function Rows({ bench, headings }: { bench: Bench; headings: readonly string[] }
       {publish ? (
         <>
           <ul className="ticks many">
-            {values.slice(0, 200).map(([value, count]) => (
+            {values.slice(0, most).map(([value, count]) => (
               <li key={value}>
                 <label>
                   <input type="checkbox" checked={publish.values.includes(value)} onChange={() => pick(value)} />
@@ -252,6 +263,7 @@ function Rows({ bench, headings }: { bench: Bench; headings: readonly string[] }
               </li>
             ))}
           </ul>
+          {values.length > most ? <p className="quiet">{plural(values.length - most, "and {count} more", "and {count} more")}</p> : null}
           <div className="row">
             <button type="button" className="link" onClick={() => change({ publish: { ...publish, values: values.map(([value]) => value) } })}>
               {t("Choose all")}

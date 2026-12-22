@@ -87,11 +87,11 @@ export function readNumbers(cells: readonly string[], language = "en", share = 0
   const list = values.filter((value) => value !== null);
   if (list.length < Math.max(1, filled * share)) return null;
   const decimals = Math.min(
-    3,
+    8,
     good.reduce((longest, one) => Math.max(longest, one.digits.includes(decimal) ? one.digits.length - one.digits.lastIndexOf(decimal) - 1 : 0), 0),
   );
   const plain = !before && !after && list.every((value) => Number.isInteger(value) && value >= 1000 && value <= 2999) && good.every((one) => /^\d{4}$/.test(one.digits));
-  return { values, plain, step: decimals ? 10 ** -decimals : 1, before: befores === 1 ? before : "", after: afters === 1 ? after : "" };
+  return { values, plain, step: Number(`1e-${decimals}`), before: befores === 1 ? before : "", after: afters === 1 ? after : "" };
 }
 
 /* Dates */

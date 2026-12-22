@@ -154,7 +154,7 @@ export function Cells({ bench, onLit }: { bench: Bench; onLit: (source: number |
               <tr key={row} aria-rowindex={row + 2} data-new={fresh.includes(row) || undefined} data-out={(out && !out.has(row)) || undefined}>
                 <th scope="row">
                   <span>{row + 2}</span>
-                  <button type="button" aria-label={t("Delete row {number}", { number: row + 2 })} title={t("Delete row {number}", { number: row + 2 })} disabled={count < 2} onClick={() => set(dropRow(project, row))}>
+                  <button type="button" aria-label={t("Delete row {number}", { number: row + 2 })} title={count < 2 ? t("At least one row stays") : t("Delete row {number}", { number: row + 2 })} disabled={count < 2} onClick={() => set(dropRow(project, row))}>
                     <Trash2 size={16} aria-hidden="true" />
                   </button>
                 </th>
