@@ -28,6 +28,8 @@ export type Mounted = {
   update: (page: PortalPage) => void;
   go: (address: string) => void;
   address: () => string;
+  /** Before a print and after it. */
+  paper: (on: boolean) => void;
   destroy: () => void;
 };
 export type Parts = { createPortal: typeof createPortal; createViews: typeof createViews };
@@ -262,6 +264,10 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
       show(portal.parse(address), false);
     },
     address: () => portal.address(state.query),
+    paper(on) {
+      state = { ...state, paper: on };
+      draw();
+    },
     destroy() {
       stop();
       cancelAnimationFrame(waiting);
@@ -282,7 +288,7 @@ export function startPortal(make: Parts & { mountPortal: typeof mountPortal }, p
   // Some browsers keep nothing for files opened from a disk. Then it lasts as long as the page.
   let memory: string[] = [];
   let here = location.hash;
-  make.mountPortal(make, host, page, {
+  const mounted = make.mountPortal(make, host, page, {
     read: () => here,
     write(address, push) {
       here = address;
@@ -334,4 +340,6 @@ export function startPortal(make: Parts & { mountPortal: typeof mountPortal }, p
     print: () => window.print(),
     level: 1,
   });
+  addEventListener("beforeprint", () => mounted.paper(true));
+  addEventListener("afterprint", () => mounted.paper(false));
 }

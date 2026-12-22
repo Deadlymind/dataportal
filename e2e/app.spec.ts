@@ -528,9 +528,6 @@ test("the finished page finds, filters, leafs and keeps", async ({ page, context
   await expect(visitor.locator(".entry .title")).toBeFocused();
   await settle(visitor, 200);
   await shoot(visitor, "page-entry");
-  await visitor.emulateMedia({ media: "print" });
-  await shoot(visitor, "page-entry-print");
-  await visitor.emulateMedia({ media: null });
   const first = await visitor.locator(".entry .title").textContent();
   await visitor.locator('.steps a[rel="next"]').click();
   await expect(visitor.locator(".entry .title")).not.toHaveText(first ?? "");
@@ -547,9 +544,6 @@ test("the finished page finds, filters, leafs and keeps", async ({ page, context
   await visitor.locator(".mine").click();
   await expect(visitor.locator(".listed li .title")).toHaveText(first ?? "");
   await shoot(visitor, "page-shortlist");
-  await visitor.emulateMedia({ media: "print" });
-  await shoot(visitor, "page-shortlist-print");
-  await visitor.emulateMedia({ media: null });
   await visitor.getByRole("link", { name: "Back to the results" }).click();
   await visitor.getByRole("link", { name: "Clear filters" }).first().click();
   await expect(visitor.locator(".count strong")).toHaveText("60");
@@ -585,6 +579,122 @@ test("the finished page finds, filters, leafs and keeps", async ({ page, context
 
   expect(asked, "the page asks nobody for anything").toEqual([]);
   expect(problems).toEqual([]);
+});
+
+test("on paper the page is black on white, complete and without buttons", async ({ page, context }) => {
+  await openEditor(page);
+  await drawer(page, "Design").click();
+  // A dark page is the hard case: its light letters must not end on white paper.
+  await page.locator(".choice label", { hasText: "Dark" }).click();
+  const { file } = await download(page);
+  const visitor = await context.newPage();
+  // A4 without its margins, at 96 dots to the inch
+  await visitor.setViewportSize({ width: 718, height: 1047 });
+  await visitor.emulateMedia({ media: "print", colorScheme: "dark" });
+  const sheets = async (path?: string) =>
+    (await visitor.pdf({ path, format: "A4", margin: { top: "10mm", right: "10mm", bottom: "10mm", left: "10mm" } })).toString("latin1").match(/\/Type\s*\/Page(?!s)/g)?.length ?? 0;
+  const views = { list: "#q=yellow&year=1930..2022", entry: "#entry=professor-duck", table: "#view=table", timeline: "#view=timeline", shortlist: "#list=professor-duck,bell-jar,lemon-promenade" };
+  for (const [name, address] of Object.entries(views)) {
+    await visitor.goto(`${pathToFileURL(file).href}${address}`);
+    await settle(visitor, 200);
+    await shoot(visitor, `paper-${name}`);
+    const found = await visitor.evaluate(() => {
+      const colour = (name: string, what: "color" | "backgroundColor") => getComputedStyle(document.querySelector(name) ?? document.body)[what];
+      return {
+        ground: colour(".dp", "backgroundColor"),
+        ink: colour(".title, tbody th", "color"),
+        controls: [...document.querySelectorAll("button, input, select")].filter((one) => one.checkVisibility()).length,
+        wide: document.documentElement.scrollWidth,
+      };
+    });
+    expect(found, name).toEqual({ ground: "rgb(255, 255, 255)", ink: "rgb(0, 0, 0)", controls: 0, wide: 718 });
+    if (name === "entry" || name === "shortlist") expect(await sheets(), `${name} on one sheet`).toBe(1);
+  }
+  // The whole catalogue, kept beside the pictures to see where one sheet ends and the next begins
+  await visitor.goto(`${pathToFileURL(file).href}#q=`);
+  await expect(visitor.locator(".card")).toHaveCount(24);
+  expect(await sheets("e2e/.shots/paper-cards.pdf"), "sixty cards, not only the page in view").toBeGreaterThan(5);
+  await expect(visitor.locator(".card")).toHaveCount(24);
+  await visitor.goto(`${pathToFileURL(file).href}#entry=professor-duck`);
+  const [head, tab] = await Promise.all([visitor.locator(".head").boundingBox(), visitor.locator(".sheet .tab").boundingBox()]);
+  expect(tab?.y, "the tab stands clear of the line under the title").toBeGreaterThan((head?.y ?? 0) + (head?.height ?? 0));
+});
+
+test("prints an entry from the preview in the editor", async ({ page }) => {
+  // A print would wait for a dialog nobody sees here, so it only leaves a mark.
+  await page.addInitScript(() => {
+    window.print = () => document.documentElement.setAttribute("data-printed", "");
+  });
+  await openEditor(page);
+  await portal(page).locator(".card .title a").first().click();
+  await expect(portal(page).locator(".entry .title")).toHaveText("Pocket Storm");
+  await portal(page).locator(".does button", { hasText: "Print" }).click();
+  const paper = page.frameLocator('body > iframe[aria-hidden="true"]');
+  await expect(paper.locator("html[data-printed] .entry .title")).toHaveText("Pocket Storm");
+});
+
+test("ten thousand rows open, answer and save", async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const kinds = ["Bolt", "Nut", "Screw", "Washer", "Rivet"];
+  const parts = Array.from({ length: 10_000 }, (_, at) => `Part ${at + 1},${kinds[at % 5]},${1950 + (at % 70)},${(at % 900) / 10} g,Shelf ${at % 40}`);
+  const timed = async (name: string, most: number, work: () => Promise<unknown>) => {
+    const start = Date.now();
+    await work();
+    const took = Date.now() - start;
+    console.log(`ten thousand rows, ${name}: ${took} ms`);
+    expect(took, `${name}, in milliseconds`).toBeLessThan(most);
+  };
+  await openEditor(page);
+  const count = portal(page).locator(".count strong");
+  await timed("open", 15_000, async () => {
+    await openFile(page, csv("parts.csv", ["Part,Kind,Year,Weight,Shelf", ...parts]));
+    await expect(count).toHaveText("10,000");
+  });
+  await timed("search", 5_000, async () => {
+    await portal(page).locator("#q").fill("part 9999");
+    await expect(count).toHaveText("1");
+  });
+  await portal(page).locator("#q").fill("");
+  await timed("filter", 5_000, async () => {
+    await portal(page).locator(".value", { hasText: "Bolt" }).click();
+    await expect(count).toHaveText("2,000");
+  });
+  await timed("show the table", 5_000, async () => {
+    await page.locator(".tools-doors button", { hasText: "Table" }).click();
+    await expect(page.locator('[data-cell="0 0"]')).toHaveValue("Part 1");
+  });
+  let file = "";
+  await timed("save", 15_000, async () => {
+    ({ file } = await download(page));
+  });
+  const visitor = await context.newPage();
+  await timed("open the saved page", 10_000, async () => {
+    await visitor.goto(`${pathToFileURL(file).href}#q=9999`);
+    await expect(visitor.locator(".count strong")).toHaveText("1");
+  });
+  await visitor.locator("#q").fill("");
+  await expect(visitor.locator(".count")).toContainText("10,000 / 10,000");
+  await settle(visitor, 200);
+  await shoot(visitor, "page-ten-thousand");
+});
+
+test("a table without pictures is whole in every layout", async ({ page, context }) => {
+  await openEditor(page);
+  await openFile(page, boats);
+  await expect(portal(page).locator(".count strong")).toHaveText("6");
+  const { file } = await download(page);
+  const visitor = await context.newPage();
+  await visitor.setViewportSize(sizes.desktop);
+  const views = { cards: "", table: "#view=table", timeline: "#view=timeline", entry: "#entry=morning-star", shortlist: "#list=morning-star,grey-heron,little-auk" };
+  for (const [name, address] of Object.entries(views)) {
+    await visitor.goto(`${pathToFileURL(file).href}${address}`);
+    await settle(visitor, 200);
+    await shoot(visitor, `boats-${name}`);
+    expect(await overflow(visitor), name).toEqual([]);
+  }
+  // Every button to keep an entry stands at the end of its line.
+  const ends = await visitor.locator(".listed li").evaluateAll((lines) => lines.map((line) => Math.round(line.getBoundingClientRect().right - (line.querySelector(".keep")?.getBoundingClientRect().right ?? 0))));
+  expect(Math.max(...ends)).toBeLessThan(24);
 });
 
 test("the finished page is accessible in every look and theme", async ({ page, context }) => {

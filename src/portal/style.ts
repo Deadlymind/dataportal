@@ -216,6 +216,7 @@ const base = `
 .dp .years{white-space:nowrap}
 .timeline ul{display:grid;gap:14px 20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
 .timeline ul li{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.dp :is(.timeline ul,.listed) li:not(:has(.thumb)){grid-template-columns:minmax(0,1fr) auto}
 .timeline .thumb{width:60px;height:60px}
 .timeline .title{font-size:17px}
 .timeline p{color:var(--muted);font-size:15px}
@@ -307,16 +308,6 @@ const base = `
 .views a{width:41px}
 }
 @media (pointer:coarse){.value{min-height:44px}.track input{height:32px;inset-block-start:-13px}.track input::-webkit-slider-thumb{width:26px;height:32px}.track input::-moz-range-thumb{width:26px;height:32px}}
-@media print{
-.dp{--ground:#fff;--card:#fff;--ink:#000;--muted:#333;--line:#bbb;--band:#fff;--on-band:#000;--accent:#000;color-scheme:light;font-size:11pt}
-.dp :is(.find,.mine,.filters,.sort,.views,.set,.pages,.way,.steps,.does,.keep,.say){display:none!important}
-.dp .body{display:block;padding:0}
-.dp .head{padding:0 0 12pt}
-.dp :is(.card,.gallery li,.timeline ul li,.listed li,tr,.sheet){break-inside:avoid}
-.dp :is(.entry,.listed){padding:0}
-.dp .title a::after{content:none}
-.dp :is(.tab,mark,.new){background:none!important;color:#000!important}
-}
 `;
 
 const index = `
@@ -389,5 +380,50 @@ const tall = `
 .dp.dp:is([lang=ar],[lang=ur],[lang=hi],[lang=bn]) :is(h1,h2,h3,h4,legend,.title,.site){line-height:1.4;letter-spacing:0}
 `;
 
+/**
+ * On paper: black on white whatever the colours of the page, nothing to press, every text in full.
+ * It comes last and names the page more than once, so that no look and no theme overrules it.
+ */
+const paper = `
+@media print{
+:root{color-scheme:light}
+.dp.dp.dp{--ground:#fff;--card:#fff;--tint:#fff;--mark:#fff;--tab:#fff;--on-tab:#000;--ink:#000;--muted:#444;--line:#aaa;--band:#fff;--on-band:#000;--accent:#000;--rule:#000;min-height:0;color-scheme:light;font-size:11pt}
+.dp.dp :is(.find,.mine,.filters,.sort,.views,.way,.steps,.does,.keep,.say,.button,.set svg,.set .plain,thead i,thead td,td[data-as=keep]){display:none}
+.dp.dp a{text-decoration:none}
+.dp.dp[data-look] .head{display:block;padding:0 0 8pt;border-bottom:1.5pt solid #000;box-shadow:none}
+.dp.dp[data-look] .head .name{display:grid;gap:3pt}
+.dp.dp[data-look] .head .site{font-size:21pt}
+.dp.dp[data-look] .slim .site{font-size:12pt}
+.dp.dp .head .name p{font-size:11pt}
+.dp.dp .body{display:block;padding:9pt 0 0}
+.dp.dp :is(.results,.bar){display:block;margin:0;padding:0}
+.dp.dp .results>*{margin-top:0}
+.dp.dp .count{margin-top:0;font-size:11pt}
+.dp.dp .count strong{font-size:15pt}
+.dp.dp .results>.set{display:block;margin:5pt 0 0}
+.dp.dp .set ul{gap:0 12pt}
+.dp.dp .set li a{min-height:0;padding:0;border:0}
+.dp.dp .results>:is(.cards,.gallery,.timeline,.frame,.pages){margin-top:11pt}
+.dp.dp .pages{display:block}
+.dp.dp[data-look=index] .tab{border:1px solid var(--line);border-bottom:0}
+.dp.dp :is(td[data-as=text] span,.card [data-as=text] dd){display:block;overflow:visible;-webkit-line-clamp:none}
+.dp.dp .frame{overflow:visible;border:0}
+.dp.dp table{font-size:9pt}
+.dp.dp :is(th,td){min-width:0;padding:4pt 5pt;white-space:normal}
+.dp.dp :is(thead,tbody th) a{min-height:0}
+.dp.dp :is(.entry,.listed){max-width:none;padding:14pt 0 0}
+.dp.dp[data-look=index] .entry:has(.tab){padding-top:38pt}
+.dp.dp .entry.pictured .sheet{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16pt}
+.dp.dp .stage .picture{max-height:130mm;object-position:50% 0}
+.dp.dp .sheet .title{font-size:24pt}
+.dp.dp .sheet dl div{font-size:11pt}
+.dp.dp .listed .top{margin-bottom:9pt}
+.dp.dp .listed .top .title{font-size:22pt}
+.dp.dp .new{border:1px solid #000}
+.dp.dp :is(.card,.gallery li,.timeline ul li,.listed li,tr,.stage,.sheet dl div){break-inside:avoid}
+.dp.dp :is(.period,.title){break-after:avoid}
+}
+`;
+
 /** The style sheet of the finished page, without what this look does not need. */
-export const sheetFor = (look: Look): string => (base + looks[look] + tall).replace(/\n+/g, "");
+export const sheetFor = (look: Look): string => (base + looks[look] + tall + paper).replace(/\n+/g, "");

@@ -10,7 +10,7 @@ const questions = [
   ["Does the page work without a connection?", "Yes. Data, pictures, letters and search are inside the file. Only pictures that you left at their web address need a connection."],
   ["Can I change the page later?", "Yes. The editor remembers your last table on this device. Change it there, or open the next version of the spreadsheet, and download the page again."],
   ["What does a visitor’s shortlist do?", "It collects entries in the visitor’s own browser. From there it can be printed, copied as text or sent as a link. You do not see it."],
-  ["How large can a table be?", "Up to 10,000 rows, 80 columns and 8 MB. The size of the finished page stands on the download button. Mostly it is the pictures that count."],
+  ["How large can a table be?", "Up to 10,000 rows, 80 columns and 300,000 cells, in a file of up to 8 MB. The size of the finished page stands on the download button. Mostly it is the pictures that count."],
   ["Where are my files processed?", "Your files are processed in this tab."],
 ] as const;
 

@@ -13,6 +13,7 @@ A spreadsheet goes in, a catalogue comes out: one HTML file that anyone can sear
 - A page of its own for every entry, with the previous and next one of the same search.
 - The view is kept in the address, so a search can be sent to somebody else.
 - A shortlist for visitors that survives a reload, prints, and copies as text or as a link.
+- Printing puts everything that was found on paper, black on white and without buttons.
 - Three looks, your own two colours, light and dark, right to left where the language asks for it.
 - Pictures, typefaces, data and program are all in the one file. A rule in the page itself forbids it to load anything else.
 
@@ -21,7 +22,7 @@ A spreadsheet goes in, a catalogue comes out: one HTML file that anyone can sear
 - Opens CSV, TSV, Excel and ODS files with their worksheets, or cells pasted from anywhere.
 - Reads numbers, units, dates and lists the way people write them, and suggests what each column should do. Drag a column behind another guide card to change its job. Columns that look private start out hidden, and hidden columns are left out of the file.
 - Takes pictures from a folder, from file names in the table, by the name of the entry, or from the web, and makes them smaller first.
-- Shows the finished page live, in three widths, and the table beside it with editable cells.
+- Shows the finished page live, in three widths, and the table behind it with cells to edit.
 - Compares the next version of a table with the open one: new, changed, gone. Settings stay.
 - Undo and redo for everything, keyboard shortcuts, and a draft that is there again next time.
 

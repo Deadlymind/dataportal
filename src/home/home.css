@@ -68,6 +68,7 @@
 .waiting-card > span {
   padding: 15px 20px 12px;
   border-bottom: 2px solid var(--rule);
+  text-wrap: balance;
 }
 .waiting-card::after {
   content: "";

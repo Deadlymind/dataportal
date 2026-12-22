@@ -278,6 +278,9 @@ export function createPortal(data: PortalData) {
     return `${before}${/\p{L}$/u.test(before) ? "\u00a0" : ""}${(column.plain ? plain : grouped).format(value)}${/^\p{L}/u.test(after) ? "\u00a0" : ""}${after}`;
   };
 
+  /** How many of something. */
+  const amount = (count: number): string => grouped.format(count);
+
   /** Years and dates that a timeline can stand on. */
   const time = extents.find(({ column }) => column.role === "date" || column.plain);
   /** Entries in groups along the time: decades, years or months, as the span asks for. */
@@ -326,6 +329,7 @@ export function createPortal(data: PortalData) {
     written,
     read,
     inWords,
+    amount,
     periods,
   };
 }

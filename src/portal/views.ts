@@ -11,6 +11,8 @@ export type State = {
   open: boolean;
   /** Lists of values that show all they have. */
   more: readonly string[];
+  /** Drawn for a sheet of paper, where nobody can turn to the next page of the results. */
+  paper?: boolean;
 };
 export type Views = ReturnType<typeof createViews>;
 type Piece = { html: string } | string | number | boolean | null | undefined | readonly Piece[];
@@ -53,7 +55,7 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
 
   const plurals = new Intl.PluralRules(data.lang);
   const forms = new Map(labels.count.split("||").map((form) => [form.slice(0, form.indexOf("=")), form.slice(form.indexOf("=") + 1)]));
-  const counted = (count: number) => (forms.get(plurals.select(count)) ?? forms.get("other") ?? "{count}").replace("{count}", String(count));
+  const counted = (count: number) => (forms.get(plurals.select(count)) ?? forms.get("other") ?? "{count}").replace("{count}", portal.amount(count));
 
   const titleOf = (row: number) => rows[row][portal.title] || labels.untitled.replace("{number}", String(row + 1));
   const cell = (column: PortalColumn, row: number) => rows[row][columns.indexOf(column)];
@@ -65,9 +67,11 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
     if (/^#\d+$/.test(value)) return data.pictures[Number(value.slice(1))] ?? "";
     return /^(https?:\/\/|data:image\/)/i.test(value) ? value : "";
   };
+  /** On a screen pictures may come when they are needed. On paper they have to be there. */
+  let coming = raw('loading="lazy" decoding="async"');
   const picture = (row: number, name: string, alt = "") => {
     const address = pictureOf(row);
-    return address ? html`<img class="${name}" src="${address}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : html`<span class="${name} none"></span>`;
+    return address ? html`<img class="${name}" src="${address}" alt="${alt}" ${coming} referrerpolicy="no-referrer">` : html`<span class="${name} none"></span>`;
   };
 
   /** A text with the searched words marked. */
@@ -93,6 +97,7 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
 
   const page = (state: State): string => {
     const { query, kept } = state;
+    coming = raw(state.paper ? 'loading="eager" decoding="sync"' : 'loading="lazy" decoding="async"');
     const words = portal.wordsOf(query.words);
     const view = query.view && options.views.includes(query.view) ? query.view : (options.views[0] ?? "cards");
     const to = (change: Partial<Query>) => portal.address({ ...query, ...change }) || "#";
@@ -133,8 +138,8 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
         const { text } = all[value];
         const count = survey.counts[column.key][value];
         const on = chosen.includes(text);
-        return html`<label data-key="${value}" class="${on ? "value on" : count ? "value" : "value off"}"><input type="checkbox" data-pick="${column.key}" value="${text}"${raw(on ? " checked" : "")}><span>${text}</span><b>${count}</b></label>`;
-      })}</div>${ranked.length > 8 ? html`<button type="button" class="plain" data-act="more" data-of="${column.key}" aria-expanded="${String(every)}">${every ? labels.less : labels.more.replace("{count}", String(ranked.length))}</button>` : null}</fieldset>`;
+        return html`<label data-key="${value}" class="${on ? "value on" : count ? "value" : "value off"}"><input type="checkbox" data-pick="${column.key}" value="${text}"${raw(on ? " checked" : "")}><span>${text}</span><b>${portal.amount(count)}</b></label>`;
+      })}</div>${ranked.length > 8 ? html`<button type="button" class="plain" data-act="more" data-of="${column.key}" aria-expanded="${String(every)}">${every ? labels.less : labels.more.replace("{count}", portal.amount(ranked.length))}</button>` : null}</fieldset>`;
     };
     const between = (extent: Extent) => {
       const { column, low, high, step } = extent;
@@ -221,11 +226,13 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
       )}</ol>`;
 
     const results = () => {
-      const pages = Math.max(1, Math.ceil(survey.rows.length / options.pageSize));
+      // Everything that was found goes onto paper, as long as that makes a list and not a pile.
+      const size = state.paper && survey.rows.length <= 1000 ? 1000 : options.pageSize;
+      const pages = Math.max(1, Math.ceil(survey.rows.length / size));
       const now = Math.min(query.page, pages);
-      const list = survey.rows.slice((now - 1) * options.pageSize, now * options.pageSize);
+      const list = survey.rows.slice((now - 1) * size, now * size);
       const sorting = columns.filter((column) => column.role !== "picture" && !column.long);
-      return html`<section class="results" data-key="results" aria-label="${labels.results}"><div class="bar" data-key="bar"><p class="count"><strong>${survey.rows.length}</strong><span aria-hidden="true"> / ${rows.length}</span></p><label class="sort"><span>${labels.sort}</span><select data-act="sort"><option value=""${raw(query.sort ? "" : " selected")}>${labels.original}</option>${sorting.flatMap((column) => [
+      return html`<section class="results" data-key="results" aria-label="${labels.results}"><div class="bar" data-key="bar"><p class="count"><strong>${portal.amount(survey.rows.length)}</strong><span aria-hidden="true"> / ${portal.amount(rows.length)}</span></p><label class="sort"><span>${labels.sort}</span><select data-act="sort"><option value=""${raw(query.sort ? "" : " selected")}>${labels.original}</option>${sorting.flatMap((column) => [
         html`<option value="${column.key}"${raw(query.sort === column.key ? " selected" : "")}>${labels.ascending.replace("{name}", column.name)}</option>`,
         html`<option value="-${column.key}"${raw(query.sort === `-${column.key}` ? " selected" : "")}>${labels.descending.replace("{name}", column.name)}</option>`,
       ])}</select></label>${
@@ -252,7 +259,7 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
       const step = (target: number | undefined, name: string, rel: "prev" | "next") =>
         target === undefined ? html`<span></span>` : html`<a rel="${rel}" href="${to({ entry: target })}" data-go="entry">${rel === "prev" ? icon("left") : null}<span><small>${name}</small>${titleOf(target)}</span>${rel === "next" ? icon("right") : null}</a>`;
       const has = Boolean(pictureOf(row));
-      return html`<article class="${has ? "entry pictured" : "entry"}" data-key="entry-${row}"><nav class="way" aria-label="${labels.page.replace("{page}", String(at + 1)).replace("{pages}", String(list.length))}"><a href="${to({ entry: -1 })}" data-go="back">${icon("back")}${labels.back}</a><p aria-hidden="true">${at + 1} / ${list.length}</p></nav><div class="sheet">${has ? html`<div class="stage">${picture(row, "picture", titleOf(row))}</div>` : null}<div class="words">${shownTab && cell(shownTab, row) ? html`<p class="tab" data-c="${shownTab.source ?? ""}">${values(shownTab, row, true)}</p>` : null}${fresh(row)}${heading(1, "title", marked(titleOf(row), words), ' tabindex="-1" data-focus')}${fields(
+      return html`<article class="${has ? "entry pictured" : "entry"}" data-key="entry-${row}"><nav class="way" aria-label="${labels.page.replace("{page}", String(at + 1)).replace("{pages}", String(list.length))}"><a href="${to({ entry: -1 })}" data-go="back">${icon("back")}${labels.back}</a><p aria-hidden="true">${portal.amount(at + 1)} / ${portal.amount(list.length)}</p></nav><div class="sheet">${has ? html`<div class="stage">${picture(row, "picture", titleOf(row))}</div>` : null}<div class="words">${shownTab && cell(shownTab, row) ? html`<p class="tab" data-c="${shownTab.source ?? ""}">${values(shownTab, row, true)}</p>` : null}${fresh(row)}${heading(1, "title", marked(titleOf(row), words), ' tabindex="-1" data-focus')}${fields(
         row,
         columns.filter((column) => column !== shownTab && column.role !== "title" && column.role !== "picture"),
         true,

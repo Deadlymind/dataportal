@@ -96,6 +96,16 @@ it("counts in the plurals of the language", () => {
   expect(pageLabels().count.split("||").sort()).toEqual(["few={count} pozycje", "many={count} pozycji", "one={count} pozycja"]);
 });
 
+it("prints everything that was found, not only the page in view", () => {
+  const sheet = parseText(`Name,Kind\n${Array.from({ length: 60 }, (_, at) => `Thing ${at},${at % 2 ? "Odd" : "Even"}`).join("\n")}`);
+  const { data, labels, options } = pageOf({ sheet, settings: { ...defaults(sheet, "Things", "en"), pageSize: 24 } });
+  const portal = createPortal(data);
+  const cards = (paper: boolean, picks = {}) => createViews(portal, labels, options, 1).page({ query: { ...portal.blank(), picks }, kept: [], open: false, more: [], paper }).match(/class="card"/g)?.length;
+  expect(cards(false)).toBe(24);
+  expect(cards(true)).toBe(60);
+  expect(cards(true, { kind: ["Odd"] })).toBe(30);
+});
+
 it("sees what the next version changes", () => {
   const old = parseText("Name,Kind,Price\nTeapot,Kitchen,12\nLamp,Light,40\nMug,Kitchen,7");
   const next = parseText("Kind,Name,Price,Weight\nKitchen,Teapot,14,900\nLight,Torch,15,300\nKitchen,Mug,7,250");
