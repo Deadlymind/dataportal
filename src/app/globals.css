@@ -243,9 +243,11 @@ mark {
   text-decoration: none;
   cursor: pointer;
 }
-.btn:hover {
-  background: var(--teal);
-  color: var(--on-teal);
+@media (hover: hover) {
+  .btn:hover {
+    background: var(--teal);
+    color: var(--on-teal);
+  }
 }
 .btn.main {
   padding: 12px 26px;
@@ -254,17 +256,42 @@ mark {
   color: var(--on-tab);
   clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%, 0 9px);
 }
-.btn.main:hover {
-  background: var(--tab-shade);
+@media (hover: hover) {
+  .btn.main:hover {
+    background: var(--tab-shade);
+  }
 }
 .btn.main:focus-visible {
   outline: 3px solid var(--on-tab);
   outline-offset: -7px;
 }
+.btn:active {
+  background: var(--teal);
+  color: var(--on-teal);
+}
+.btn.main:active {
+  background: var(--tab-shade);
+  color: var(--on-tab);
+}
 .btn[aria-disabled="true"],
 .btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+/* While a file is over the page, the whole of it is the front of a drawer. */
+.k-veil.k-veil {
+  background: color-mix(in srgb, var(--drawer) 94%, transparent);
+}
+.k-veil.k-veil::before {
+  border-color: var(--drawer-lit);
+}
+.k-veil.k-veil p {
+  max-width: 24ch;
+  padding: 0.42em 0.7em 0.36em;
+  border: 9px solid var(--brass);
+  background: #fbfcfa;
+  box-shadow: 0 0 0 1px var(--brass-shade), inset 0 0 0 1px var(--brass-shade), 0 9px 0 1px var(--drawer-shade);
+  color: #0c3032;
 }
 .hide {
   position: absolute;
@@ -290,5 +317,52 @@ mark {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+/* A contrast theme of the system replaces every colour. With them goes whatever only a
+   background tells: what is chosen or ticked, and where a card, a drawer or a handle begins. */
+@media (forced-colors: active) {
+  :is(button[aria-pressed="true"]:not(.pairs button), .choice input:checked + span, .ticks input:checked, .cave a[aria-current]) {
+    forced-color-adjust: none;
+    border-color: Highlight !important;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+  .ticks input:checked::before {
+    background: HighlightText;
+  }
+  :is(.btn.main, .trace-roles button, .columns h3, .strip, .chest-face, .cave a, .turned, .asking, .card-dialog, .busy, .k-veil p) {
+    border: 1px solid !important;
+    clip-path: none !important;
+  }
+  :is(.pairs button, .pairs i) {
+    forced-color-adjust: none;
+  }
+  .columns [data-over] ol {
+    outline: 3px solid Highlight;
+  }
+  .strip[data-line]::before,
+  .columns [data-end] ol::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .span-scale svg {
+    fill: CanvasText !important;
+  }
+  .span-scale .off {
+    fill: GrayText;
+  }
+  .span-track::before {
+    forced-color-adjust: none;
+    background: linear-gradient(var(--way), GrayText calc(var(--a) * 1%), Highlight 0 calc(var(--b) * 1%), GrayText 0);
+  }
+  .span-track input::-webkit-slider-thumb {
+    forced-color-adjust: none;
+    background: CanvasText !important;
+  }
+  .span-track input::-moz-range-thumb {
+    forced-color-adjust: none;
+    background: CanvasText !important;
   }
 }

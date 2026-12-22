@@ -98,8 +98,10 @@
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
 }
-.waiting:hover .waiting-card {
-  translate: 0 -10px;
+@media (hover: hover) {
+  .waiting:hover .waiting-card {
+    translate: 0 -10px;
+  }
 }
 .waiting:focus-visible {
   outline-offset: 3px;

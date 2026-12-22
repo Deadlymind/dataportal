@@ -1,6 +1,6 @@
 // Reads tables: delimited text of every kind, and workbooks.
 import type { CellObject, WorkBook } from "xlsx";
-import { DataError, limits, toSheet } from "./table";
+import { DataError, headed, limits, toSheet } from "./table";
 import type { Sheet } from "./types";
 
 /* Text */
@@ -20,22 +20,37 @@ export function decodeText(buffer: ArrayBuffer): string {
   }
 }
 
+const separators = ["\t", ";", ",", "|"];
+
+/** The first lines with something in them, each cut at one separator. Quotes are left as they are. */
+function firstLines(text: string): string[] {
+  const lines: string[] = [];
+  let start = 0;
+  let inside = false;
+  for (let at = 0; at <= text.length && lines.length < 12; at += 1) {
+    if (text[at] === '"') inside = !inside;
+    if (at < text.length && (inside || text[at] !== "\n")) continue;
+    const line = text.slice(start, at);
+    if (line.trim()) lines.push(line.replace(/"[^"]*"/g, '"'));
+    start = at + 1;
+  }
+  return lines;
+}
+
 /** The header tells the separator best: commas in prices and addresses come later. */
 function guess(text: string): string {
-  const counts = new Map([
-    ["\t", 0],
-    [";", 0],
-    [",", 0],
-    ["|", 0],
-  ]);
-  let inside = false;
-  for (const sign of text.replace(/^(?:[ \t]*\n)+/, "")) {
-    if (sign === '"') inside = !inside;
-    if (inside) continue;
-    if (sign === "\n") break;
-    if (counts.has(sign)) counts.set(sign, (counts.get(sign) ?? 0) + 1);
-  }
-  return [...counts].sort((a, b) => b[1] - a[1])[0][0];
+  const lines = firstLines(text);
+  const often = (line: string, sign: string) => line.split(sign).length - 1;
+  const best = (line = "") => [...separators].sort((a, b) => often(line, b) - often(line, a))[0];
+  const first = best(lines[0]);
+  // A title above the table has no separator in it, or one that no other line has.
+  const at = lines.findIndex((line, index) => often(line, best(line)) > 0 && lines.slice(index + 1).some((other) => often(other, best(line)) > 0));
+  if (at < 1) return first;
+  const sign = best(lines[at]);
+  const cells = lines.slice(at).map((line) => line.split(sign));
+  const even = cells.every((row) => row.length === cells[0].length);
+  // It could also be a list with one column and commas in its texts.
+  return even && (sign !== "," || headed(cells)) ? sign : first;
 }
 
 /** Cells stay the texts they are, with leading zeros, dates and "=" as written. */
@@ -161,8 +176,9 @@ export async function getSheet(book: WorkBook, name: string, language?: string):
     days.push(dated);
   }
   const table = toSheet(lines);
-  const withDates = table.headers.flatMap((_, column) => (days.slice(1).some((row) => row[column] !== null && row[column] !== undefined) ? [column] : []));
-  return withDates.length ? { ...table, days: Object.fromEntries(withDates.map((column) => [column, days.slice(1).map((row) => row[column] ?? null)])) } : table;
+  const dates = days.slice(1 + (table.above?.length ?? 0));
+  const withDates = table.headers.flatMap((_, column) => (dates.some((row) => row[column] !== null && row[column] !== undefined) ? [column] : []));
+  return withDates.length ? { ...table, days: Object.fromEntries(withDates.map((column) => [column, dates.map((row) => row[column] ?? null)])) } : table;
 
   function textOf(cell: CellObject | undefined): [text: string, day: number | null] {
     if (cell?.v === undefined || cell.v === null) return ["", null];

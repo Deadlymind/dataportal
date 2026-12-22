@@ -23,7 +23,7 @@ const round = (value: number) => Math.round(value * 10) / 10;
 const at = ([x, y]: Point) => `${round(x)} ${round(y)}`;
 
 /** Mixes a colour with white (positive) or a dark teal (negative). */
-export function tone(hex: string, amount: number): string {
+function tone(hex: string, amount: number): string {
   const target = amount > 0 ? [255, 255, 255] : [6, 26, 30];
   const share = Math.min(1, Math.abs(amount));
   const parts = [1, 3, 5].map((from, index) => {

@@ -27,8 +27,10 @@ const uniqueIn = (sheet: Sheet, column: number): boolean => {
   return cells.length >= sheet.rows.length * 0.9 && new Set(cells).size >= cells.length * 0.98;
 };
 
+type Pairs = { pairs: [before: number, row: number][]; added: number[]; gone: number[] };
+
 /** Finds pairs of rows with the same mark. A mark that stands there twice is paired in order. */
-function pair(old: readonly string[], next: readonly string[]): { pairs: [before: number, row: number][]; added: number[]; gone: number[] } {
+function pair(old: readonly string[], next: readonly string[]): Pairs {
   const waiting = new Map<string, number[]>();
   old.forEach((mark, row) => {
     const rows = waiting.get(mark);
@@ -44,6 +46,9 @@ function pair(old: readonly string[], next: readonly string[]): { pairs: [before
   });
   return { pairs, added, gone: [...waiting.values()].flat().sort((a, b) => a - b) };
 }
+
+/** Without a common column no row can be the same as another. */
+const apart = (old: Sheet, next: Sheet): Pairs => ({ pairs: [], added: next.rows.map((_, row) => row), gone: old.rows.map((_, row) => row) });
 
 /** `title` is the old column that names the entries: it is asked first. `key` is a column somebody chose. */
 export function compare(old: Sheet, next: Sheet, title?: number, key?: number | null): Comparison {
@@ -61,7 +66,9 @@ export function compare(old: Sheet, next: Sheet, title?: number, key?: number | 
         old.rows.map((row) => plain(row[chosen.before])),
         next.rows.map((row) => plain(row[chosen.column])),
       )
-    : pair(whole(old, "before"), whole(next, "column"));
+    : shared.length
+      ? pair(whole(old, "before"), whole(next, "column"))
+      : apart(old, next);
   const changed = pairs.flatMap(([before, row]): Change[] => {
     const cells = shared.flatMap((one) => {
       const from = old.rows[before][one.before];

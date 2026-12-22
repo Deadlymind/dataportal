@@ -6,6 +6,8 @@ export type Sheet = {
   rows: string[][];
   /** Columns whose heading was empty and got a name from us. */
   generated?: number[];
+  /** Lines that stood above the headings, such as the title of a report. */
+  above?: string[];
   /** Columns with real dates in the workbook: days since 1970 for each row. */
   days?: Record<number, (number | null)[]>;
 };

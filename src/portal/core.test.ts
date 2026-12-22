@@ -99,6 +99,14 @@ it("groups entries along the time", () => {
   ]);
 });
 
+it("shows everything when an address makes no sense", () => {
+  for (const address of ["#", "#entry=nobody", "#page=-4", "#page=1e9", "#view=nonsense", "#sort=nonsense", "#sort=-", "#year=abc..def", "#year=..", "#year=1e400..", "#kind=nothing", "#constructor=x&__proto__=y", '#q="'])
+    expect(find(address), address).toHaveLength(5);
+  // Half of a sign is not a sign, and nothing contains it.
+  expect(find("#q=%E0%A4%A")).toEqual([]);
+  expect(portal.parse("#list=zebra-9,nobody,zebra-9,cafe-umbrella").list).toEqual([4, 0]);
+});
+
 it("works from its source text alone, as it has to in the finished file", () => {
   const alone = new Function(`return (${createPortal.toString()})`)() as typeof createPortal;
   expect(alone(data).survey(portal.parse("#q=zebra")).rows).toEqual([3, 4]);

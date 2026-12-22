@@ -42,8 +42,10 @@
   background: none;
   color: var(--on-drawer);
 }
-:is(.stage-sizes button, .stage-whole):hover {
-  background: var(--drawer-lit);
+@media (hover: hover) {
+  :is(.stage-sizes button, .stage-whole):hover {
+    background: var(--drawer-lit);
+  }
 }
 .stage-sizes button[aria-pressed="true"] {
   background: var(--card);
@@ -105,8 +107,10 @@
   color: inherit;
   font-weight: 600;
 }
-.whole-bar button:hover {
-  background: var(--drawer-lit);
+@media (hover: hover) {
+  .whole-bar button:hover {
+    background: var(--drawer-lit);
+  }
 }
 .whole-seat {
   overflow: auto;

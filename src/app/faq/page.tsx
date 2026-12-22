@@ -5,7 +5,7 @@ export const metadata = pageMetadata("/faq/", "FAQ");
 
 const questions = [
   ["Can visitors find the columns I hid?", "No. Hidden columns and rows you do not publish are left out when the file is written. Everything else in the file can be read by anyone who has it, so look through it once before you share it."],
-  ["Does filtering remove rows from the download?", "No. Preview filters only change what you see. Use Publish rows to choose which rows to export, then check the downloaded directory."],
+  ["Does filtering remove rows from the download?", "No. Filters in the preview only change what you see. Which rows go into the file is decided under “Publish rows”, in the drawer “Data” of the editor."],
   ["How do I put the page on my website?", "Upload the file to any web space and link to it. To show it inside another page, put it into a frame there. It needs no server, no database and no plugin."],
   ["Does the page work without a connection?", "Yes. Data, pictures, letters and search are inside the file. Only pictures that you left at their web address need a connection."],
   ["Can I change the page later?", "Yes. The editor remembers your last table on this device. Change it there, or open the next version of the spreadsheet, and download the page again."],

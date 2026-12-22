@@ -26,6 +26,7 @@ export default function Guide() {
           <p>Use a header row with a short name for each column.</p>
           <ul className="points">
             <li>Every row below it becomes one entry. Empty rows are skipped.</li>
+            <li>A title above the header row is welcome. It becomes the title of the page.</li>
             <li>CSV, TSV, Excel and ODS files work, up to 8 MB, with up to 10,000 rows, 80 columns and 300,000 cells.</li>
             <li>A cell can hold several values, such as “red, white”. Say so in the options of the column.</li>
             <li>For pictures, write the file name or the web address into a column.</li>

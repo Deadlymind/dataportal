@@ -61,7 +61,7 @@ export function Finished({ museum }: { museum: Museum }) {
   const [running, setRunning] = useState(false);
   const name = fileName(built.options.title, "html");
   const parts = [
-    ["pictures", t("60 pictures")],
+    ["pictures", plural(built.data.pictures.length, "{count} picture", "{count} pictures")],
     ["letters", t("Typefaces")],
     ["program", t("Search, filters and layouts")],
     ["data", t("The table")],

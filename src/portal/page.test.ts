@@ -91,6 +91,17 @@ it("draws the same page from its source text alone", () => {
   for (const address of ["", "#view=gallery", "#view=timeline", "#view=table", "#entry=fishbowl", "#list=fishbowl,bell-jar"]) expect(draw(address)).not.toMatch(/undefined|NaN|\[object/);
 });
 
+it("takes any heading, also those that mean something to an address or to the program", () => {
+  const sheet = parseText("Driver,Constructor,View,Sort,__proto__\nAnn,Oak,Sea,12,x\nBob,Elm,Sea,25,y\nCy,Oak,Hill,31,x\nDi,Elm,Hill,47,y");
+  const settings = defaults(sheet, "Race", "en");
+  const { data, labels, options } = pageOf({ sheet, settings });
+  expect(data.columns.map(({ key }) => key)).toEqual(["driver", "constructor-2", "view-2", "sort-2", "proto"]);
+  const portal = createPortal(data);
+  const page = (address: string) => createViews(portal, labels, options, 1).page({ query: portal.parse(address), kept: [], open: true, more: [], paper: false });
+  expect(page("").match(/class="card"/g)).toHaveLength(4);
+  expect(page("#constructor-2=Oak&sort-2=20..").match(/class="card"/g)).toHaveLength(1);
+});
+
 it("counts in the plurals of the language", () => {
   setDictionary("pl", { "{count} entry": "{count} pozycja||one={count} pozycja||few={count} pozycje||many={count} pozycji", "{count} entries": "{count} pozycji||one={count} pozycja||few={count} pozycje||many={count} pozycji" });
   expect(pageLabels().count.split("||").sort()).toEqual(["few={count} pozycje", "many={count} pozycji", "one={count} pozycja"]);
@@ -122,6 +133,10 @@ it("compares whole rows when nothing names the entries", () => {
   const old = parseText("Kind,Price\nA,1\nA,1\nB,2");
   const found = compare(old, parseText("Kind,Price\nA,1\nB,2\nB,3"));
   expect(found).toMatchObject({ key: null, added: [2], gone: [1], same: 2, changed: [] });
+});
+
+it("finds nothing in common between tables without a common column", () => {
+  expect(compare(parseText("Kind,Price\nA,1\nB,2"), parseText("Town,River\nBath,Avon"))).toMatchObject({ key: null, added: [0], gone: [0, 1], same: 0, changed: [] });
 });
 
 it("keeps any colour readable", () => {

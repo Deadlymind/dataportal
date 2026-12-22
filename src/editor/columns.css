@@ -62,8 +62,10 @@
   cursor: grab;
   touch-action: none;
 }
-.grip:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .grip:hover {
+    color: var(--ink);
+  }
 }
 .strip-name {
   position: relative;
@@ -104,9 +106,13 @@
 .strip[data-open] .strip-name svg {
   rotate: 180deg;
 }
-.strip:hover,
 .strip[data-lit] {
   background: color-mix(in srgb, var(--mark) 55%, var(--card));
+}
+@media (hover: hover) {
+  .strip:hover {
+    background: color-mix(in srgb, var(--mark) 55%, var(--card));
+  }
 }
 .on-card {
   position: relative;
@@ -120,8 +126,10 @@
   background: none;
   color: var(--muted);
 }
-.on-card:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .on-card:hover {
+    color: var(--ink);
+  }
 }
 .on-card[aria-pressed="true"] {
   color: var(--teal);

@@ -46,7 +46,7 @@
   background: repeating-linear-gradient(transparent 0 25px, var(--hair) 25px 26px) 0 10px local, var(--card);
   font: 400 16px/26px var(--sans);
   resize: vertical;
-  tab-size: 14;
+  tab-size: 8.5em;
   white-space: pre;
 }
 .card-dialog .quiet {
@@ -67,7 +67,7 @@
   gap: 10px;
   margin-top: 6px;
 }
-.dialog-foot .quiet {
+.dialog-foot > p {
   flex: 1 1 200px;
 }
 .parts {
@@ -93,8 +93,10 @@
   background: none;
   color: var(--muted);
 }
-.parts button:hover {
-  background: var(--stone-deep);
+@media (hover: hover) {
+  .parts button:hover {
+    background: var(--stone-deep);
+  }
 }
 .parts button[aria-pressed="true"] {
   background: var(--teal);
@@ -165,7 +167,7 @@
   .dialog-foot .btn {
     flex: 1 1 100%;
   }
-  .dialog-foot .quiet {
+  .dialog-foot > p {
     flex-basis: 100%;
   }
   .list dl div {

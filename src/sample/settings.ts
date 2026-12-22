@@ -5,7 +5,7 @@ import type { Settings } from "../portal/types";
 import { at } from "./museum";
 
 export const sampleTitle = () => t("Museum of Lost Umbrellas");
-export const sampleSummary = () => t("Sixty umbrellas that nobody came back for, and what the finder wrote on the label.");
+const sampleSummary = () => t("Sixty umbrellas that nobody came back for, and what the finder wrote on the label.");
 
 export const sampleSettings = (): Settings => ({
   title: sampleTitle(),

@@ -46,8 +46,10 @@ html:has(.bench-top):has(.k-sheet[open]) {
   line-height: 1.15;
   text-align: start;
 }
-.tools button:hover:not(:disabled) {
-  background: var(--drawer-lit);
+@media (hover: hover) {
+  .tools button:hover:not(:disabled) {
+    background: var(--drawer-lit);
+  }
 }
 .tools button:disabled {
   color: color-mix(in srgb, var(--on-drawer) 45%, var(--drawer));
@@ -138,8 +140,10 @@ html:has(.bench-top):has(.k-sheet[open]) {
 [dir="rtl"] .chest-face {
   padding: 10px 14px 11px 20px;
 }
-.chest-face:hover {
-  background: color-mix(in srgb, var(--drawer) 82%, var(--drawer-lit));
+@media (hover: hover) {
+  .chest-face:hover {
+    background: color-mix(in srgb, var(--drawer) 82%, var(--drawer-lit));
+  }
 }
 .chest-face:focus-visible {
   outline-offset: -5px;
@@ -251,8 +255,10 @@ html:has(.bench-top):has(.k-sheet[open]) {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.busy button:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .busy button:hover {
+    color: var(--ink);
+  }
 }
 .busy progress {
   grid-column: 1 / -1;

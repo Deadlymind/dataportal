@@ -97,9 +97,11 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.turned dd button:hover {
-  color: var(--ink);
-  text-decoration-thickness: 2px;
+@media (hover: hover) {
+  .turned dd button:hover {
+    color: var(--ink);
+    text-decoration-thickness: 2px;
+  }
 }
 
 .desk-foot {
@@ -136,9 +138,11 @@
 .leaf strong {
   font: 600 19px/1.25 var(--serif);
 }
-.leaf:hover strong {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+@media (hover: hover) {
+  .leaf:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }
 .leaf:disabled {
   visibility: hidden;
@@ -174,9 +178,11 @@
   color: var(--ink);
   font-weight: 600;
 }
-.desk-address button:hover {
-  background: var(--teal);
-  color: var(--on-teal);
+@media (hover: hover) {
+  .desk-address button:hover {
+    background: var(--teal);
+    color: var(--on-teal);
+  }
 }
 
 @media (max-width: 1000px) {

@@ -90,6 +90,26 @@ it("shows computed numbers without noise and does not believe in impossible date
   expect(table.days).toEqual({ 1: [day, null, day + 1] });
 });
 
+it("finds the headings below the title of a report", async () => {
+  const fleet = { headers: ["Name", "Kind", "Since"], rows: [["Heron", "Ketch", "1964"], ["Auk", "Dinghy", "1988"]] };
+  expect(parseText("Fleet list;;\n;;\nName;Kind;Since\nHeron;Ketch;1964\nAuk;Dinghy;1988")).toEqual({ ...fleet, above: ["Fleet list"] });
+  expect(parseText("Fleet list\nAs of May\n\nName,Kind,Since\nHeron,Ketch,1964\nAuk,Dinghy,1988")).toEqual({ ...fleet, above: ["Fleet list", "As of May"] });
+  expect(parseText("Boats, sails and oars\nName;Kind;Since\nHeron;Ketch;1964\nAuk;Dinghy;1988")).toEqual({ ...fleet, above: ["Boats, sails and oars"] });
+  expect(parseText("Prices\nThing,Price\nOar,12\nSail,140")).toEqual({ headers: ["Thing", "Price"], rows: [["Oar", "12"], ["Sail", "140"]], above: ["Prices"] });
+  // Where only the first column has a name, it is a heading and no title.
+  expect(parseText("Word;\nHund;dog\nKatze;cat").headers).toEqual(["Word", "Column 2"]);
+  expect(parseText("Name,Kind\nHeron\nAuk").headers).toEqual(["Name", "Kind"]);
+  // One column stays one column, whatever stands in its texts.
+  expect(parseText("Address\n12 High Street, Oxford, UK\n3 Low Road, Bath, UK").rows).toEqual([["12 High Street, Oxford, UK"], ["3 Low Road, Bath, UK"]]);
+  expect(parseText("Name\nMiller, Ann, Dr\nSmith, Bob, Dr").headers).toEqual(["Name"]);
+  expect(parseText("Name;;\nHeron;Ketch;1964").headers).toEqual(["Name", "Column 2", "Column 3"]);
+
+  const source = utils.book_new();
+  utils.book_append_sheet(source, utils.aoa_to_sheet([["Fleet list"], [], ["Name", "Kind", "Since"], ["Heron", "Ketch", new Date(Date.UTC(1964, 4, 2))], ["Auk", "Dinghy", new Date(Date.UTC(1988, 0, 9))]], { cellDates: true }), "Fleet");
+  const table = await getSheet(await readBook(write(source, { type: "array", bookType: "xlsx" })), "Fleet", "en");
+  expect(table).toMatchObject({ headers: ["Name", "Kind", "Since"], above: ["Fleet list"], days: { 2: [Date.UTC(1964, 4, 2) / 864e5, Date.UTC(1988, 0, 9) / 864e5] } });
+});
+
 it("goes by what a file holds and not by what it is called", async () => {
   const source = utils.book_new();
   utils.book_append_sheet(source, utils.aoa_to_sheet([["Boat"], ["Grey Heron"]]), "Fleet");

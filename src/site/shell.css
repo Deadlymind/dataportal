@@ -85,8 +85,10 @@
   color: var(--ink);
   cursor: pointer;
 }
-.tool:hover {
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
+@media (hover: hover) {
+  .tool:hover {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
 }
 .tool .sun,
 .dark .tool .moon {

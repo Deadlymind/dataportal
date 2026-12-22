@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
-import { type Download, expect, type Page, test } from "@playwright/test";
+import { type Download, expect, type Locator, type Page, test } from "@playwright/test";
 import * as XLSX from "xlsx";
 import { longWords, speak } from "./long-words";
 import { png, type Sample } from "./samples";
@@ -445,6 +445,8 @@ test("opens a table, takes cells, pictures and the next version", async ({ page 
   await openFile(page, next);
   const dialog = page.getByRole("dialog", { name: /What is new in/ });
   await expect(dialog).toBeVisible();
+  // Messages from before do not lie on its buttons.
+  await expect(page.locator(".k-toast")).toHaveCount(0);
   await expect(dialog.locator(".parts button").nth(0)).toContainText("1");
   await expect(dialog.locator(".parts button").nth(2)).toContainText("1");
   await dialog.locator(".parts button").nth(1).click();
@@ -549,7 +551,7 @@ test("a file that arrives early does not lose against the draft of the last visi
 
 test("a dropped folder brings its table and its pictures", async ({ page }) => {
   await openEditor(page);
-  const folder = mkdtempSync(path.join(tmpdir(), "harbour-"));
+  let folder = mkdtempSync(path.join(tmpdir(), "harbour-"));
   mkdirSync(path.join(folder, "photos", "older"), { recursive: true });
   writeFileSync(path.join(folder, "boats.csv"), boats.buffer);
   writeFileSync(path.join(folder, "photos", "Grey Heron.png"), png(300, 200).buffer);
@@ -567,6 +569,21 @@ test("a dropped folder brings its table and its pictures", async ({ page }) => {
   await expect(portal(page).locator(".site")).toHaveText("Boats");
   await expect(portal(page).locator(".card")).toHaveCount(6);
   await expect(portal(page).locator(".card img.picture")).toHaveCount(2);
+
+  // The next folder looks like a new version. Its pictures wait for the answer together with the table.
+  folder = mkdtempSync(path.join(tmpdir(), "marina-"));
+  writeFileSync(path.join(folder, "marina.csv"), `Marina register\n\n${boats.buffer.toString()}Pelican,Ketch,2011,13.0 m,yellow,New in June,gil@example.org\n`);
+  writeFileSync(path.join(folder, "Pelican.png"), png(260, 200).buffer);
+  await drag("dragEnter");
+  await drag("dragOver");
+  await drag("drop");
+  const dialog = page.getByRole("dialog", { name: /What is new in/ });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Open as another catalogue" }).click();
+  // The line above the headings is the title.
+  await expect(portal(page).locator(".site")).toHaveText("Marina register");
+  await expect(portal(page).locator(".card")).toHaveCount(7);
+  await expect(portal(page).locator(".card img.picture")).toHaveCount(1);
 });
 
 test("pictures at web addresses are fetched into the file, and a slow site can be given up", async ({ page }) => {
@@ -574,7 +591,7 @@ test("pictures at web addresses are fetched into the file, and a slow site can b
   const open = { "access-control-allow-origin": "*" };
   // One site lets others read its pictures, one shows them only, and one never answers.
   await page.route("https://open.example/**", (route) => route.fulfill({ contentType: "image/png", headers: open, body: photo(route.request().url().length * 4) }));
-  await page.route("https://closed.example/**", (route) => route.fulfill({ contentType: "image/png", body: photo(40) }));
+  await page.route("https://closed.example/**", (route) => route.fulfill({ contentType: "image/png", headers: { "access-control-allow-origin": "https://closed.example" }, body: photo(40) }));
   await page.route("https://slow.example/**", () => undefined);
   await openEditor(page);
   await openFile(page, csv("lighthouses.csv", ["Lighthouse,Coast,Photo", "Tall Meg,North,https://open.example/meg.png", "Old Stump,North,https://open.example/old-stump.png", "Grumpy,South,https://closed.example/grumpy.png"]));
@@ -622,7 +639,14 @@ test("says what is wrong with a file and keeps the table that is open", async ({
   await page.getByRole("button", { name: "Paste cells" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Paste a table" });
   await expect(dialog.getByRole("button", { name: "Use table" })).toBeDisabled();
+  // What is wrong with them stands beside the button until they are changed.
+  await dialog.getByRole("textbox").fill('Tree,Height\n"Old oak,21');
+  await dialog.getByRole("button", { name: "Use table" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Close the quoted field before importing the table.");
+  await expect(page.locator(".k-toast")).toHaveCount(0);
+  await shoot(page, "editor-paste-error");
   await dialog.getByRole("textbox").fill("Tree\tHeight\nOld oak\t21\nThin birch\t14\nThe pine\t33");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
   await shoot(page, "editor-paste");
   await dialog.getByRole("button", { name: "Use table" }).click();
   await expect(portal(page).locator(".card")).toHaveCount(3);
@@ -895,6 +919,27 @@ test("the finished page is accessible in every look and theme", async ({ page, c
       await visitor.close();
     }
   }
+});
+
+test("what is chosen can be told apart in a contrast theme of the system", async ({ page, context }) => {
+  const theme = { forcedColors: "active", colorScheme: "dark", reducedMotion: "reduce" } as const;
+  const ground = (one: Locator) => one.evaluate((element) => getComputedStyle(element).backgroundColor);
+  await page.emulateMedia(theme);
+  await page.goto("/");
+  await settle(page);
+  expect(await ground(page.locator('.doors [aria-pressed="true"]'))).not.toBe(await ground(page.locator('.doors [aria-pressed="false"]')));
+  await shoot(page, "contrast-home");
+  await openEditor(page);
+  expect(await ground(page.locator('.tools-doors [aria-pressed="true"]'))).not.toBe(await ground(page.locator('.tools-doors [aria-pressed="false"]')));
+  await shoot(page, "contrast-editor");
+  const { file } = await download(page);
+  const visitor = await context.newPage();
+  await visitor.emulateMedia(theme);
+  await visitor.goto(`${pathToFileURL(file).href}#kind=parasol&year=1900..1980`);
+  await settle(visitor);
+  await expect(visitor.locator(".value input:checked")).toHaveCount(1);
+  expect(await ground(visitor.locator(".value input:checked"))).not.toBe(await ground(visitor.locator(".value input:not(:checked)").first()));
+  await shoot(visitor, "contrast-page");
 });
 
 test("the drawers of the editor are accessible", async ({ page }) => {

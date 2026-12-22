@@ -131,8 +131,10 @@
   color: var(--teal);
   font-weight: 600;
 }
-.more-rows:hover {
-  background: var(--stone);
+@media (hover: hover) {
+  .more-rows:hover {
+    background: var(--stone);
+  }
 }
 @media (pointer: coarse) {
   .cells tbody th {

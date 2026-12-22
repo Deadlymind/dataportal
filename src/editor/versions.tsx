@@ -3,6 +3,7 @@
 // was written differently, what is gone.
 import { useEffect, useRef, useState } from "react";
 import { plural, t } from "@/i18n";
+import { toast } from "@/kit";
 import { headingsOf } from "@/portal/table";
 import type { Sheet } from "@/portal/types";
 import type { Bench } from "./use-project";
@@ -12,20 +13,22 @@ type Part = "added" | "changed" | "gone";
 const most = 200;
 
 export function VersionsDialog({ bench }: { bench: Bench }) {
-  const { pending, project, dismiss } = bench;
+  const { pending, comparison, project, dismiss } = bench;
   const dialog = useRef<HTMLDialogElement>(null);
   const [chosen, setChosen] = useState<Part | null>(null);
   useEffect(() => {
     if (pending && !dialog.current?.open) {
       setChosen(null);
+      // Older messages would move into this window and cover its buttons.
+      toast.dismiss();
       dialog.current?.showModal();
     }
     if (!pending && dialog.current?.open) dialog.current.close();
   }, [pending]);
 
   const body = () => {
-    if (!pending) return null;
-    const { comparison, sheet, name } = pending;
+    if (!pending || !comparison) return null;
+    const { sheet, name } = pending;
     const { added, changed, gone, same, columns, key, newColumns } = comparison;
     const old = project.sheet;
     // A column that only names the pictures added here is made again.

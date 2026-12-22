@@ -70,7 +70,7 @@ const base = `
 .dp :is(.say,.find label,.views span){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .dp .plain{display:inline-block;min-height:32px;padding:4px 0;border:0;background:none;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .dp :is(.button,.does button){display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid var(--accent);background:var(--card);color:var(--accent);font-weight:600;text-decoration:none;cursor:pointer}
-.dp :is(.button,.does button):hover{background:var(--accent);color:var(--on-accent)}
+@media(hover:hover){.dp :is(.button,.does button):hover{background:var(--accent);color:var(--on-accent)}}
 .dp .new{display:inline-block;padding:1px 7px;background:var(--mark);color:var(--ink);font-size:13px;font-weight:600;line-height:1.5}
 
 .head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;padding:20px 16px 16px;background:var(--band);color:var(--on-band)}
@@ -87,7 +87,7 @@ const base = `
 .dp[dir=rtl] .find input{padding:0 42px 0 14px}
 .find input::placeholder{color:var(--muted);opacity:1}
 .mine{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border:1px solid currentColor;text-decoration:none;font-weight:600}
-.mine:hover{background:var(--on-band);color:var(--band)}
+@media(hover:hover){.mine:hover{background:var(--on-band);color:var(--band)}}
 .mine b{min-width:1.2em;text-align:center}
 
 .body{padding:16px 16px 48px}
@@ -101,7 +101,7 @@ const base = `
 .groups legend+*{clear:both}
 .values.long{max-height:340px;overflow-y:auto;margin-inline-end:-6px;padding-inline-end:6px}
 .value{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;padding:4px 8px 4px 10px;cursor:pointer}
-.value:hover{background:var(--tint)}
+@media(hover:hover){.value:hover{background:var(--tint)}}
 .value.on{background:var(--tint);box-shadow:inset 4px 0 var(--tab);font-weight:600}
 .dp[dir=rtl] .value.on{box-shadow:inset -4px 0 var(--tab)}
 .value b{font-weight:400;color:var(--muted)}
@@ -136,12 +136,12 @@ const base = `
 .views{display:flex;border:1px solid var(--muted);background:var(--card)}
 .views a{display:grid;place-items:center;width:44px;height:42px}
 .views a+a{border-inline-start:1px solid var(--line)}
-.views a:hover{background:var(--tint)}
+@media(hover:hover){.views a:hover{background:var(--tint)}}
 .views a[aria-current]{background:var(--accent);color:var(--on-accent)}
 .set{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:22px}
 .set ul{display:flex;flex-wrap:wrap;gap:8px}
 .set li a{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 7px 4px 11px;background:var(--tint);border:1px solid var(--accent);color:var(--accent);font-weight:600;text-decoration:none}
-.set li a:hover{background:var(--accent);color:var(--on-accent)}
+@media(hover:hover){.set li a:hover{background:var(--accent);color:var(--on-accent)}}
 .set svg{width:15px;height:15px}
 .nothing{display:grid;justify-items:center;gap:16px;padding:64px 16px;text-align:center;color:var(--muted)}
 .nothing p{max-width:44ch;color:var(--ink);font-size:18px}
@@ -150,7 +150,7 @@ const base = `
 .title a::after{content:"";position:absolute;inset:0}
 .none{background:repeating-linear-gradient(-45deg,var(--tint) 0 8px,transparent 8px 16px)}
 .keep{position:relative;z-index:1;display:inline-flex;align-items:center;gap:7px;min-height:44px;border:0;background:none;color:var(--muted);cursor:pointer}
-.keep:hover{color:var(--accent)}
+@media(hover:hover){.keep:hover{color:var(--accent)}}
 .keep[aria-pressed=true]{color:var(--accent)}
 .keep[aria-pressed=true] svg{fill:var(--tab);stroke:var(--tab)}
 .dp dt{color:var(--muted)}
@@ -316,7 +316,7 @@ const index = `
 `;
 const exhibition = `
 .dp[data-look=exhibition] .head{background:none;color:var(--ink);border-bottom:1px solid var(--line)}
-.dp[data-look=exhibition] .mine:hover{background:var(--ink);color:var(--ground)}
+@media(hover:hover){.dp[data-look=exhibition] .mine:hover{background:var(--ink);color:var(--ground)}}
 .dp[data-look=exhibition] .site{font-size:clamp(34px,8cqi,104px);font-weight:500;letter-spacing:-.03em;line-height:.98;color:var(--accent)}
 .dp[data-look=exhibition] .slim{align-items:center}
 .dp[data-look=exhibition] .slim .site{font-size:clamp(24px,3.2cqi,40px);letter-spacing:-.02em}
@@ -345,7 +345,7 @@ const exhibition = `
 const ledger = `
 .dp[data-look=ledger]{font-size:15px}
 .dp[data-look=ledger] .head{background:none;color:var(--ink);border-bottom:6px double var(--accent);padding-block:18px 14px}
-.dp[data-look=ledger] .mine:hover{background:var(--ink);color:var(--ground)}
+@media(hover:hover){.dp[data-look=ledger] .mine:hover{background:var(--ink);color:var(--ground)}}
 .dp[data-look=ledger] .site{font-size:clamp(24px,3.4cqi,38px)}
 .dp[data-look=ledger] .slim .site{font-size:clamp(20px,2.4cqi,26px)}
 .dp[data-look=ledger] .head .name p{font-size:16px}
@@ -383,6 +383,19 @@ const tall = `
 .dp.dp:is([lang=ar],[lang=ur],[lang=hi],[lang=bn]) :is(h1,h2,h3,h4,legend,.title,.site){line-height:1.4;letter-spacing:0}
 .dp:lang(ko){word-break:keep-all}
 .dp:lang(ja) :is(h1,h2,h3,h4,legend){word-break:auto-phrase}
+`;
+
+/** A contrast theme of the system replaces every colour, and with them what only a background tells. */
+const contrast = `
+@media screen and (forced-colors:active){
+.dp.dp :is(.views a[aria-current],.value input:checked){forced-color-adjust:none;border-color:Highlight;background:Highlight;color:HighlightText}
+.dp.dp .value input:checked::before{background:HighlightText}
+.dp.dp :is(.tab,.unfold b){border:1px solid}
+.dp.dp .scale svg{fill:CanvasText}
+.dp.dp .scale .off{fill:GrayText}
+.dp.dp .track::before{forced-color-adjust:none;background:linear-gradient(var(--way),GrayText calc(var(--a)*1%),Highlight 0 calc(var(--b)*1%),GrayText 0)}
+.dp.dp thead i{forced-color-adjust:none;background:CanvasText}
+}
 `;
 
 /**
@@ -436,4 +449,4 @@ const paper = `
 `;
 
 /** The style sheet of the finished page, without what this look does not need. */
-export const sheetFor = (look: Look): string => (base + looks[look] + tall + paper).replace(/\n+/g, "");
+export const sheetFor = (look: Look): string => (base + looks[look] + tall + contrast + paper).replace(/\n+/g, "");

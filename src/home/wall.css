@@ -115,8 +115,10 @@
   background: none;
   color: var(--on-drawer);
 }
-.doors button:hover {
-  background: var(--drawer-lit);
+@media (hover: hover) {
+  .doors button:hover {
+    background: var(--drawer-lit);
+  }
 }
 .doors button[aria-pressed="true"] {
   background: var(--card);
@@ -179,8 +181,10 @@
 .dark .cave a > img {
   filter: drop-shadow(0 0 1px color-mix(in srgb, var(--ink) 65%, transparent));
 }
-.cave a:hover {
-  background: var(--stone);
+@media (hover: hover) {
+  .cave a:hover {
+    background: var(--stone);
+  }
 }
 .cave a[aria-current] {
   box-shadow: 0 -1px var(--cave), inset 4px 0 var(--tab);
@@ -260,8 +264,10 @@
   border: 1px solid var(--drawer-shade);
   box-shadow: 0 1px var(--drawer-lit), inset 0 1px var(--drawer-lit);
 }
-.face:hover .face-panel {
-  background: color-mix(in srgb, var(--drawer) 88%, var(--drawer-lit));
+@media (hover: hover) {
+  .face:hover .face-panel {
+    background: color-mix(in srgb, var(--drawer) 88%, var(--drawer-lit));
+  }
 }
 .face:focus-visible .face-panel {
   outline: 3px solid var(--ring-dark);
@@ -379,10 +385,12 @@
 .sill .btn {
   border-color: var(--card);
 }
-.sill .btn:hover {
-  background: var(--tab);
-  border-color: var(--tab);
-  color: var(--on-tab);
+@media (hover: hover) {
+  .sill .btn:hover {
+    background: var(--tab);
+    border-color: var(--tab);
+    color: var(--on-tab);
+  }
 }
 
 /* The card on which the question is written */
@@ -486,8 +494,10 @@
   text-align: start;
   transition: width 0.16s;
 }
-.asking-tabs button:hover {
-  background: var(--stone-deep);
+@media (hover: hover) {
+  .asking-tabs button:hover {
+    background: var(--stone-deep);
+  }
 }
 /* A chosen tab stands out over the edge of the card. */
 .asking-tabs button[aria-pressed="true"] {

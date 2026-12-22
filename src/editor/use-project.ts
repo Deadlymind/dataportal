@@ -5,7 +5,7 @@ import { takeOver, takeOverFile } from "@/handover";
 import { plural, rtl, t } from "@/i18n";
 import { fileName, readKey, removeKey, save, toast, useDraft, useHistory, writeKey } from "@/kit";
 import { buildPage } from "@/portal/build";
-import { type Comparison, compare } from "@/portal/compare";
+import { compare } from "@/portal/compare";
 import { titleFrom } from "@/portal/detect";
 import { pageLabels } from "@/portal/labels";
 import { openTable, stopOpening, tableFiles } from "@/portal/open";
@@ -17,8 +17,8 @@ import { nextMuseum } from "@/sample/museum";
 import { useLocale } from "@/use-locale";
 import { isUntouched, likeness, openedProject, type Project, pictureOf, sampleProject, withPictures, withVersion } from "./project";
 
-/** A table that was opened while another one was there, waiting for a decision. */
-export type Pending = { sheet: Sheet; name: string; comparison: Comparison; project: Project };
+/** A table that was opened while another one was there, waiting for a decision. The pictures that came with it wait too. */
+export type Pending = { sheet: Sheet; name: string; project: Project; images: readonly File[]; /** The column that entries are recognised by, once somebody has chosen one. */ key?: number | null };
 export type Busy = { id: number; text: string; done?: number; all?: number; stop?: () => void };
 
 const isTable = (file: File) => new RegExp(`(${tableFiles.replaceAll(".", "\\.").replaceAll(",", "|")})$`, "i").test(file.name);
@@ -29,6 +29,8 @@ export function useProject() {
   const { value: project, set, undo, redo, canUndo, canRedo, reset } = useHistory<Project>(sampleProject);
   const [busy, setBusy] = useState<Busy | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  // Always with the table that is open now, whatever happened to it since the other one arrived.
+  const comparison = useMemo(() => (pending ? compare(project.sheet, pending.sheet, titleColumn(project), pending.key) : null), [project, pending]);
   const [earlier, setEarlier] = useState<Project | null>(null);
   /** Where the preview opens: the search somebody made on the home page. */
   const [start, setStart] = useState("");
@@ -119,28 +121,37 @@ export function useProject() {
       originals.current.clear();
       latest.current = next;
       set(next);
+      setPending(null);
     },
     [putAside, set],
   );
   const read = useCallback(
-    async (order: Omit<Order, "language">, name: string, asVersion = false) => {
+    async (order: Omit<Order, "language">, name: string, { asVersion = false, images = [], tell }: { asVersion?: boolean; images?: readonly File[]; tell?: (problem: string) => void } = {}): Promise<"open" | "asked" | null> => {
       const sign = working(t("Reading {name}…", { name }), 0, stopOpening);
       try {
         const opened = await openTable({ ...order, language: lang });
-        if (!opened) return false;
+        if (!opened) return null;
         const now = latest.current;
-        const next = openedProject(opened, name, order.file ? titleFrom(name) : t("My catalogue"), lang, order.file ? "file" : "paste", order.file);
+        const { rows, above } = opened.sheet;
+        const next = openedProject(opened, name, above?.[0].slice(0, 120) || (order.file ? titleFrom(name) : t("My catalogue")), lang, order.file ? "file" : "paste", order.file);
         // The same headings as in the table that is open: most likely its next version.
         if (asVersion || (now.origin.kind !== "sample" && !order.worksheet && likeness(now.sheet, opened.sheet) >= 0.6)) {
-          setPending({ sheet: opened.sheet, name, comparison: compare(now.sheet, opened.sheet, titleColumn(now)), project: next });
-          return true;
+          setPending({ sheet: opened.sheet, name, project: next, images });
+          return "asked";
         }
         accept(next);
-        toast.success(t("Opened {name}", { name }), { id: "opened", description: plural(opened.sheet.rows.length, "{count} row", "{count} rows") });
-        return true;
+        toast.success(t("Opened {name}", { name }), {
+          id: "opened",
+          description: above
+            ? plural(above.length, "The line above the headings became the title.", "The first line above the headings became the title. The others are left out.")
+            : plural(rows.length, "{count} row", "{count} rows"),
+        });
+        return "open";
       } catch (error) {
-        toast.error(error instanceof DataError ? t(error.message) : t("Could not read this data. Try a UTF-8 CSV file."), { id: "opened", description: name });
-        return false;
+        const problem = error instanceof DataError ? t(error.message) : t("Could not read this data. Try a UTF-8 CSV file.");
+        if (tell) tell(problem);
+        else toast.error(problem, { id: "opened", description: name });
+        return null;
       } finally {
         sign.end();
       }
@@ -158,30 +169,6 @@ export function useProject() {
     latest.current = untouched.current;
     set(untouched.current);
     void forget();
-  };
-
-  /* The next version */
-
-  const compareSample = () => {
-    const sheet = nextMuseum();
-    const now = latest.current;
-    setPending({ sheet, name: t("Next month’s table"), comparison: compare(now.sheet, sheet, titleColumn(now)), project: { ...sampleProject(sheet), settings: now.settings } });
-  };
-  const compareBy = (key: number | null) => {
-    if (pending) setPending({ ...pending, comparison: compare(project.sheet, pending.sheet, undefined, key) });
-  };
-  const takeVersion = () => {
-    if (!pending) return;
-    const { sheet, comparison, name } = pending;
-    const { origin } = pending.project;
-    set(withVersion(project, sheet, comparison, { ...origin, kind: project.origin.kind === "sample" ? "sample" : origin.kind, name }, lang));
-    setPending(null);
-    toast.success(t("The new version is in. Your settings stayed."), { action: { label: t("Undo"), onClick: () => set(project) } });
-  };
-  const takeAsNew = () => {
-    if (!pending) return;
-    accept(pending.project);
-    setPending(null);
   };
 
   /* Pictures */
@@ -255,7 +242,33 @@ export function useProject() {
     else toast.success(plural(count, "{count} picture taken in", "{count} pictures taken in"), { id: "pictures" });
   };
 
-  /** Files of any kind, however they arrived. */
+  /* The next version */
+
+  const compareSample = () => {
+    const sheet = nextMuseum();
+    setPending({ sheet, name: t("Next month’s table"), project: { ...sampleProject(sheet), settings: project.settings }, images: [] });
+  };
+  const compareBy = (key: number | null) => {
+    if (pending) setPending({ ...pending, key });
+  };
+  const takeVersion = () => {
+    if (!pending || !comparison) return;
+    const { sheet, name, images } = pending;
+    const { origin } = pending.project;
+    latest.current = withVersion(project, sheet, comparison, { ...origin, kind: project.origin.kind === "sample" ? "sample" : origin.kind, name }, lang);
+    set(latest.current);
+    setPending(null);
+    toast.success(t("The new version is in. Your settings stayed."), { action: { label: t("Undo"), onClick: () => set(project) } });
+    if (images.length) void takePictures(images);
+  };
+  const takeAsNew = () => {
+    if (!pending) return;
+    accept(pending.project);
+    if (pending.images.length) void takePictures(pending.images);
+  };
+
+  /* Files of any kind, however they arrived */
+
   const take = useCallback(
     async (files: readonly File[]) => {
       // The last visit comes first, or it would replace what is opened here.
@@ -263,7 +276,7 @@ export function useProject() {
       const images = files.filter(isPicture);
       // A text file among pictures is their licence and not the table.
       const table = files.find((file) => isTable(file) && !(images.length && /\.txt$/i.test(file.name)));
-      if (table && !(await read({ file: table }, table.name))) return;
+      if (table && (await read({ file: table }, table.name, { images })) !== "open") return;
       if (images.length) await takePictures(images);
       else if (!table) toast.error(t("Choose a CSV, TSV, TXT, Excel or ODS file."), { description: files[0]?.name });
     },
@@ -358,6 +371,7 @@ export function useProject() {
     openWorksheet,
     openSample,
     pending,
+    comparison,
     dismiss: () => setPending(null),
     compareSample,
     compareBy,

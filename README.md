@@ -20,7 +20,7 @@ A spreadsheet goes in, a catalogue comes out: one HTML file that anyone can sear
 ## The editor
 
 - Opens CSV, TSV, Excel and ODS files with their worksheets, or cells pasted from anywhere.
-- Reads numbers, units, dates and lists the way people write them, and suggests what each column should do. Drag a column behind another guide card to change its job. Columns that look private start out hidden, and hidden columns are left out of the file.
+- Finds the headings below the title of a report, reads numbers, units, dates and lists the way people write them, and suggests what each column should do. Drag a column behind another guide card to change its job. Columns that look private start out hidden, and hidden columns are left out of the file.
 - Takes pictures from a folder, from file names in the table, by the name of the entry, or from the web, and makes them smaller first.
 - Shows the finished page live, in three widths, and the table behind it with cells to edit.
 - Compares the next version of a table with the open one: new, changed, gone. Settings stay.

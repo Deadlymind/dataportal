@@ -32,7 +32,8 @@ export default function Privacy() {
       <section className="chapter">
         <h2>Before you share it</h2>
         <div>
-          <p>Export your work before you leave. Check the result for personal information before sharing.</p>
+          <p>Look through the finished page once. Everything on it can be read by anyone who gets the file, also names and remarks that only you were meant to see.</p>
+          <p>A draft is no backup: clearing the browser takes it away. Keep your spreadsheet, and the page you downloaded.</p>
         </div>
       </section>
     </article>

@@ -101,8 +101,10 @@
 .form .link + .link {
   margin-inline-start: 14px;
 }
-.form .link:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .form .link:hover {
+    color: var(--ink);
+  }
 }
 .pair-of-fields {
   display: grid;

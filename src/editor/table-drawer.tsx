@@ -95,7 +95,7 @@ export function TableDrawer({ bench, onOpen, onPaste }: { bench: Bench; onOpen: 
           accept={tableFiles}
           onChange={(event) => {
             const [file] = filesOf(event.currentTarget);
-            if (file) void bench.read({ file }, file.name, true);
+            if (file) void bench.read({ file }, file.name, { asVersion: true });
           }}
         />
         <div className="row">

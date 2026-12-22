@@ -42,7 +42,8 @@ export function unique(names: readonly string[], fallback: string, taken: readon
     return own;
   });
 }
-const reserved = ["q", "sort", "view", "page", "entry", "list"];
+/** Words that addresses need themselves, and the one name that every object has already. */
+const reserved = ["q", "sort", "view", "page", "entry", "list", "constructor"];
 
 /** A short number for a text, always the same one. */
 function mark(text: string): string {
@@ -56,7 +57,9 @@ export const webAddress = /^(https?:\/\/|data:image\/)/i;
 /** The rows that will be on the page. */
 export function publishedRows(sheet: Sheet, { publish }: Pick<Settings, "publish">): number[] {
   const all = sheet.rows.map((_, row) => row);
-  return publish ? all.filter((row) => publish.values.includes(sheet.rows[row][publish.column])) : all;
+  if (!publish) return all;
+  const wanted = new Set(publish.values);
+  return all.filter((row) => wanted.has(sheet.rows[row][publish.column]));
 }
 
 export function buildPage(source: Source, lang: string, rtl: boolean, labels: Labels): Built {

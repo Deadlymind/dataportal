@@ -29,6 +29,8 @@ export function Editor() {
   const [device, setDevice] = useState<Device>("desktop");
   const [lit, setLit] = useState<number | null>(null);
   const [pasting, setPasting] = useState(false);
+  /** While a window asks something, no other file gets in behind it. */
+  const asking = pasting || Boolean(bench.pending);
   const [whole, setWhole] = useState(false);
   const screen = useRef<Screen | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -45,19 +47,19 @@ export function Editor() {
     multiple: true,
     dropText: t("Drop a table, pictures or a folder of pictures"),
     onFiles: (files) => void take(files),
-    enabled: !pasting,
+    enabled: !asking,
   });
   // A dropped folder has to be read here: the browser hands it over as one item without its files.
   useEffect(() => {
     const drop = (event: DragEvent) => {
       const { dataTransfer } = event;
-      if (pasting || !dataTransfer || !hasFolder(dataTransfer)) return;
+      if (asking || !dataTransfer || !hasFolder(dataTransfer)) return;
       event.preventDefault();
       void filesIn(dataTransfer).then((files) => take(files.filter(({ name }) => !name.startsWith("."))));
     };
     window.addEventListener("drop", drop, true);
     return () => window.removeEventListener("drop", drop, true);
-  }, [pasting, take]);
+  }, [asking, take]);
 
   const file = t("File");
   const view = t("View");

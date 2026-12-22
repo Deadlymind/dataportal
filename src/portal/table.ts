@@ -7,8 +7,23 @@ export class DataError extends Error {}
 
 export const limits = { rows: 10_000, columns: 80, cells: 300_000, letters: 8_000_000, file: 8 * 1024 * 1024, paste: 2_000_000 } as const;
 
+/** Whether the first of these rows names the columns: there are words in it, and only numbers below one of them. */
+export const headed = ([first, ...rest]: readonly (readonly string[])[]): boolean =>
+  rest.length > 0 && first.some((heading, column) => heading && !/\d/.test(heading) && rest.every((row) => /^\W*\d/.test(row[column] ?? "")));
+
+/** Reports begin with a line or two that only say what the table is about: one cell each, and then a whole row of headings. */
+function linesAbove(data: readonly (readonly string[])[]): number {
+  const filled = (row: readonly string[]) => row.filter(Boolean).length;
+  const at = data.slice(0, 10).findIndex((row) => filled(row) > 1);
+  if (at < 1 || data.length < at + 2) return 0;
+  // With two columns it could be that only the first one has a name.
+  return filled(data[at]) > 2 || headed(data.slice(at, at + 40)) ? at : 0;
+}
+
 export function toSheet(lines: readonly (readonly unknown[])[]): Sheet {
-  const data = lines.map((row) => row.map((cell) => String(cell ?? "").trim())).filter((row) => row.some(Boolean));
+  const all = lines.map((row) => row.map((cell) => String(cell ?? "").trim())).filter((row) => row.some(Boolean));
+  const first = linesAbove(all);
+  const data = all.slice(first);
   if (data.length < 2) throw new DataError("Include a header row and at least one row of data.");
   let width = data.reduce((most, row) => Math.max(most, row.length), 0);
   while (width > 1 && data.every((row) => !row[width - 1])) width -= 1;
@@ -28,6 +43,7 @@ export function toSheet(lines: readonly (readonly unknown[])[]): Sheet {
     headers,
     rows: data.slice(1).map((row) => headers.map((_, index) => row[index] ?? "")),
     ...(generated.length ? { generated } : {}),
+    ...(first ? { above: all.slice(0, first).map((row) => row.join(" ").trim()) } : {}),
   };
 }
 
