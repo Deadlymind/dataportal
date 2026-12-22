@@ -155,7 +155,7 @@ const base = `
 .dp dt{color:var(--muted)}
 .dp dd a{position:relative;z-index:1;color:var(--accent);text-underline-offset:3px}
 
-.cards{display:grid;gap:42px 22px;padding-top:20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.dp .cards{display:grid;gap:42px 22px;padding-top:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 .card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 41%;grid-template-rows:auto 1fr;align-content:start;background:var(--card);border:1px solid var(--line)}
 .card .tab,.sheet .tab{position:absolute;bottom:100%;inset-inline-start:14px;max-width:62%;padding:4px 12px 2px;background:var(--tab);color:var(--on-tab);font-size:14px;font-weight:600;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card:nth-child(3n+2) .tab{inset-inline-start:24%}
@@ -165,7 +165,7 @@ const base = `
 .card .title{font-size:19px;padding-bottom:7px;border-bottom:2px solid var(--rule)}
 .card dl{font-size:15px;line-height:1.35}
 .card dl div{display:flex;gap:10px;padding:5px 0 4px;border-bottom:1px solid var(--line)}
-.card dt{flex:0 1 auto;max-width:48%}
+.card dt{flex:none;max-width:56%}
 .card dd{margin-inline-start:auto;text-align:end;min-width:0}
 .card [data-as=text]{display:block;border:0}
 .card [data-as=text] dt{display:none}
@@ -206,7 +206,8 @@ const base = `
 .thumb{width:40px;height:40px;flex:none;object-fit:cover}
 
 .timeline>li{display:grid;gap:12px;padding:20px 0 26px;border-top:2px solid var(--rule)}
-.period{font-size:24px;white-space:nowrap}
+.period{font-size:24px}
+.dp .years{white-space:nowrap}
 .timeline ul{display:grid;gap:14px 20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
 .timeline ul li{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
 .timeline .thumb{width:60px;height:60px}
@@ -314,8 +315,7 @@ const base = `
 
 const index = `
 .dp[data-look=index] .head{box-shadow:inset 0 -5px color-mix(in srgb,#000 22%,transparent)}
-.dp[data-look=index] .gallery .picture{--c:13px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
-.dp[data-look=index] .gallery li{background:linear-gradient(135deg,var(--line) 15px,transparent 0) 7px 7px/22px 22px no-repeat,var(--card)}
+.dp[data-look=index] .gallery li::before{--k:color-mix(in srgb,var(--line) 72%,var(--muted)) 14px,transparent 0;content:"";position:absolute;inset:7px 7px auto;aspect-ratio:1;background:linear-gradient(135deg,var(--k)) 0 0,linear-gradient(225deg,var(--k)) 100% 0,linear-gradient(45deg,var(--k)) 0 100%,linear-gradient(315deg,var(--k)) 100% 100%;background-size:22px 22px;background-repeat:no-repeat;pointer-events:none}
 `;
 const exhibition = `
 .dp[data-look=exhibition] .head{background:none;color:var(--ink);border-bottom:1px solid var(--line)}
@@ -374,7 +374,7 @@ const ledger = `
 .dp[data-look=ledger] .sheet .tab{position:static;order:-1;max-width:none;justify-self:start;padding:0;background:none;color:var(--accent)}
 .dp[data-look=ledger] .way{margin-bottom:14px}
 .dp[data-look=ledger] .sheet dl div{padding:7px 0 6px;font-size:16px}
-@container portal (min-width:860px){.dp[data-look=ledger] :is(.head,.body){--side:28px}.dp[data-look=ledger] .body{gap:28px}.dp[data-look=ledger] .head .name{display:grid;gap:4px}.dp[data-look=ledger] .site{grid-column:auto}}
+@container portal (min-width:860px){.dp[data-look=ledger] :is(.head,.body){--side:28px}.dp[data-look=ledger] .body{gap:28px}.dp[data-look=ledger] .head .name{display:grid;gap:4px;grid-column:1}.dp[data-look=ledger] .site{grid-column:auto}}
 `;
 const looks: Record<Look, string> = { index, exhibition, ledger };
 

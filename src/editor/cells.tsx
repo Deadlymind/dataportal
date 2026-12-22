@@ -8,7 +8,7 @@ import { publishedRows } from "@/portal/build";
 import { place } from "@/portal/detect";
 import { headingsOf } from "@/portal/table";
 import { type Role, roles } from "@/portal/types";
-import { roleNames } from "./columns";
+import { jobNames } from "./columns";
 import { addRow, dropRow, setCell } from "./project";
 import type { Bench } from "./use-project";
 import "./cells.css";
@@ -83,7 +83,7 @@ export function Cells({ bench, onLit }: { bench: Bench; onLit: (source: number |
           .map((row) => row[column].length)
           .sort((a, b) => a - b);
         const usual = lengths[Math.floor(lengths.length * 0.9)] ?? 0;
-        return Math.round(Math.min(340, Math.max(128, heading.length * 9 + 30, usual * 8.2 + 26)));
+        return Math.round(Math.min(340, Math.max(152, heading.length * 9 + 30, usual * 8.2 + 26)));
       }),
     [sheet.headers, sheet.rows],
   );
@@ -132,7 +132,7 @@ export function Cells({ bench, onLit }: { bench: Bench; onLit: (source: number |
                   <select value={role} aria-label={t("Use {name} as", { name: heading })} onChange={(event) => change({ slots: place(settings.slots, column, event.target.value as Role) })}>
                     {roles.map((one) => (
                       <option key={one} value={one}>
-                        {t(roleNames[one])}
+                        {t(jobNames[one])}
                       </option>
                     ))}
                   </select>

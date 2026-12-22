@@ -20,6 +20,8 @@ export const roleNames: Record<Role, string> = {
   text: "Text",
   hidden: "Hidden",
 };
+/** The same jobs, said of a single column. */
+export const jobNames: Record<Role, string> = { ...roleNames, category: "Category", range: "Number or date" };
 const empty: Record<Role, string> = {
   title: "Drop the column with the names here.",
   picture: "Drop a column with file names or addresses of pictures here.",
@@ -159,7 +161,7 @@ function Options({ slot, heading, bench, lang, onRole, onEdit }: { slot: Slot; h
       <select id={`${id}-role`} value={role} onChange={(event) => onRole(event.target.value as Role)}>
         {roles.map((one) => (
           <option key={one} value={one}>
-            {t(roleNames[one])}
+            {t(jobNames[one])}
           </option>
         ))}
       </select>

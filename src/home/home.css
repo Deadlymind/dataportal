@@ -1,13 +1,13 @@
 .opening {
   display: grid;
-  grid-template-columns: minmax(0, 1.62fr) minmax(320px, 1fr);
+  grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr);
   align-items: end;
   gap: 24px clamp(32px, 5vw, 80px);
   padding: 22px var(--side) 34px;
 }
 .opening h1 {
-  padding-bottom: 62px;
-  font-size: clamp(42px, 5.9vw, 92px);
+  padding-bottom: 84px;
+  font-size: clamp(42px, 5.35vw, 92px);
   line-height: 0.98;
   letter-spacing: -0.028em;
 }

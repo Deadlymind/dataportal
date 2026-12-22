@@ -36,9 +36,9 @@
 .raw-role {
   position: absolute;
   top: 0;
-  inset-inline-start: 6px;
-  max-width: calc(100% - 12px);
-  padding: 2px 9px 3px;
+  inset-inline-start: 4px;
+  max-width: calc(100% - 8px);
+  padding: 2px 8px 3px;
   overflow: hidden;
   background: var(--tab);
   color: var(--on-tab);

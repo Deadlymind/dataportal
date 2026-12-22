@@ -22,6 +22,15 @@ export function Rack({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
   const rail = useRef<HTMLDivElement>(null);
   const [ends, setEnds] = useState({ start: true, end: false });
 
+  // On a narrow screen the umbrella on the label may hang out of sight.
+  useEffect(() => {
+    const box = rail.current;
+    const item = box?.querySelector("[data-near]")?.getBoundingClientRect();
+    if (!box || !item) return;
+    const room = box.getBoundingClientRect();
+    if (item.left < room.left + 100 || item.right > room.right) box.scrollLeft += item.left + item.width / 2 - room.left - room.width / 2;
+  }, []);
+
   useEffect(() => {
     const box = rail.current;
     if (!box) return;

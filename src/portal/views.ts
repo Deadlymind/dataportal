@@ -211,7 +211,7 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
     const timeline = (list: readonly number[]) =>
       html`<ol class="timeline">${portal.periods(list).map(
         (period) =>
-          html`<li data-key="${period.name}">${heading(1, "period", period.name || labels.undated)}<ul>${period.rows.map(
+          html`<li data-key="${period.name}">${heading(1, /\d–/.test(period.name) ? "period years" : "period", period.name || labels.undated)}<ul>${period.rows.map(
             (row) =>
               html`<li data-key="${row}">${portal.picture >= 0 ? picture(row, "thumb") : null}<div class="words">${fresh(row)}${link(row, 2)}<p>${[time ? cell(time, row) : "", shownTab ? cell(shownTab, row) : ""].filter(Boolean).join(", ")}</p></div>${keep(row)}</li>`,
           )}</ul></li>`,

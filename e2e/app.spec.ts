@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { type Download, expect, type Page, test } from "@playwright/test";
 import * as XLSX from "xlsx";
+import { longWords, speak } from "./long-words";
 import { png, type Sample } from "./samples";
 import { overflow, settle, shoot, sizes, watch } from "./site";
 
@@ -171,6 +172,34 @@ test("the layout holds between the usual sizes", async ({ page }) => {
   }
 });
 
+test("the first screen holds with longer words and from right to left", async ({ page }) => {
+  for (const lang of longWords) {
+    await speak(page, lang);
+    for (const [name, size] of [["", sizes.desktop], ["-laptop", { width: 1280, height: 720 }], ["-phone", sizes.phone]] as const) {
+      await page.setViewportSize(size);
+      await page.goto(`/?lang=${lang}`);
+      await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
+      await settle(page, 500);
+      expect(await overflow(page), `${lang} at ${size.width}`).toEqual([]);
+      // The tab of the search card keeps clear of the words above it.
+      const [words, tab] = await Promise.all([page.locator(size.width > 860 ? ".opening h1" : ".opening-do").evaluate((one) => {
+        const range = document.createRange();
+        range.selectNodeContents(one);
+        return range.getBoundingClientRect().bottom;
+      }), page.locator(".asking-tab").evaluate((one) => one.getBoundingClientRect().top)]);
+      expect(tab - words, `air above the search in ${lang} at ${size.width}`).toBeGreaterThan(16);
+      // All labels in the cabinet are of one height.
+      const heights = await page.locator(".holder").evaluateAll((all) => [...new Set(all.map((one) => Math.round(one.getBoundingClientRect().height)))]);
+      expect(heights, `labels in ${lang} at ${size.width}`).toHaveLength(1);
+      await shoot(page, `home-${lang}${name}`);
+    }
+  }
+  await page.setViewportSize(sizes.desktop);
+  await page.goto("/editor/?lang=ar");
+  await settle(page, 800);
+  await shoot(page, "editor-ar");
+});
+
 /* The editor */
 
 test("edits, undoes, saves and finds the draft again", async ({ page }) => {
@@ -198,7 +227,8 @@ test("edits, undoes, saves and finds the draft again", async ({ page }) => {
   expect(html).toContain("<title>Lost and dry</title>");
   expect(html).toContain('data-look="ledger"');
   expect(html).not.toContain("Casimir Pell");
-  await expect(page.locator(".k-toast")).toContainText("Saved Lost and dry.html");
+  await expect(page.locator(".k-toast", { hasText: "Saved Lost and dry.html" })).toBeVisible();
+  await settle(page, 400);
   await shoot(page, "editor-saved");
 
   await page.waitForTimeout(1200);
@@ -283,8 +313,9 @@ test("opens a table, takes cells, pictures and the next version", async ({ page 
   // Pictures named like the entries find their places without a column.
   await drawer(page, "Table").click();
   await page.locator('input[type="file"][accept^="image"]').setInputFiles([png(900, 600, undefined, "Grey Heron.png"), png(400, 400, (x, y) => [40, (x * 200) / 400, (y * 220) / 400, 255], "two-brothers.png")]);
-  await expect(page.locator(".k-toast")).toContainText("2 pictures taken in");
+  await expect(page.locator(".k-toast", { hasText: "2 pictures taken in" })).toBeVisible();
   await expect(portal(page).locator(".card img.picture")).toHaveCount(2);
+  await settle(page, 400);
   await shoot(page, "editor-pictures");
 
   // The next version: one new, one changed, one gone.
@@ -337,6 +368,7 @@ test("says what is wrong with a file and keeps the table that is open", async ({
   await expect(page.locator(".k-toast")).toBeVisible();
   await openFile(page, { name: "broken.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("this is no workbook") });
   await expect(page.locator(".k-toast").last()).toContainText("broken.xlsx");
+  await settle(page, 400);
   await shoot(page, "editor-error");
   await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
 
@@ -362,6 +394,7 @@ test("the editor on a phone", async ({ browser, baseURL }) => {
   await drawer(page, "Page").tap();
   await page.getByLabel("Website title").fill("Pocket museum");
   await expect(portal(page).locator(".site")).toHaveText("Pocket museum");
+  await settle(page, 300);
   await shoot(page, "editor-phone-page");
   await drawer(page, "Page").tap();
   await page.getByRole("button", { name: "Undo" }).tap();

@@ -26,8 +26,9 @@
   background: var(--card);
   border: 1px solid var(--line);
 }
+/* Focus is only put here so that reading goes on at the card. It is no control. */
 .turned:focus-visible {
-  outline-offset: 6px;
+  outline: 0;
 }
 .turned[data-turning] {
   animation: turn 0.24s ease-out;

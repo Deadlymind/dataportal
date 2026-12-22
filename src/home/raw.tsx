@@ -13,13 +13,13 @@ const roleNames: Record<Role, string> = {
   title: "Title",
   picture: "Picture",
   category: "Category",
-  range: "Number or date",
+  range: "Number",
   text: "Text",
   hidden: "Hidden",
 };
 const slots = sampleSettings().slots;
 const hidden: ReadonlySet<number> = new Set(slots.filter(({ role }) => role === "hidden").map(({ source }) => source));
-const widths = [218, 142, 148, 72, 84, 136, 124, 390, 236, 150];
+const widths = [206, 142, 146, 80, 86, 136, 124, 390, 236, 150];
 
 type RowProps = {
   cells: readonly string[];

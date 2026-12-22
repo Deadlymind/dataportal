@@ -135,35 +135,37 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
             </button>
           </fieldset>
         </div>
-        {door === "drawers" ? (
-          <ol className="drawers">
-            {Array.from({ length: slots }, (_, place) => {
-              const value = drawers.values[place];
-              if (!value) return <li key={`empty-${place}`} className="drawer blank" aria-hidden="true" />;
-              const all = portal.ordered("").filter((row) => drawers.of[row].includes(place));
-              const found = survey.rows.filter((row) => drawers.of[row].includes(place));
-              const open = byHand[value.text] ?? (narrowed && found.length > 0);
-              return (
-                <Drawer
-                  key={value.text}
-                  name={value.text}
-                  place={place}
-                  total={all.length}
-                  rows={narrowed ? found : all}
-                  narrowed={narrowed}
-                  open={open}
-                  words={words}
-                  museum={museum}
-                  onToggle={() => setByHand((before) => ({ ...before, [value.text]: !open }))}
-                  onOpen={onOpen}
-                  nameOf={nameOf}
-                />
-              );
-            })}
-          </ol>
-        ) : (
-          <Raw museum={museum} words={words} narrowed={narrowed} nameOf={nameOf} />
-        )}
+        <div className="inside">
+          {door === "drawers" ? (
+            <ol className="drawers">
+              {Array.from({ length: slots }, (_, place) => {
+                const value = drawers.values[place];
+                if (!value) return <li key={`empty-${place}`} className="drawer blank" aria-hidden="true" />;
+                const all = portal.ordered("").filter((row) => drawers.of[row].includes(place));
+                const found = survey.rows.filter((row) => drawers.of[row].includes(place));
+                const open = byHand[value.text] ?? (narrowed && found.length > 0);
+                return (
+                  <Drawer
+                    key={value.text}
+                    name={value.text}
+                    place={place}
+                    total={all.length}
+                    rows={narrowed ? found : all}
+                    narrowed={narrowed}
+                    open={open}
+                    words={words}
+                    museum={museum}
+                    onToggle={() => setByHand((before) => ({ ...before, [value.text]: !open }))}
+                    onOpen={onOpen}
+                    nameOf={nameOf}
+                  />
+                );
+              })}
+            </ol>
+          ) : (
+            <Raw museum={museum} words={words} narrowed={narrowed} nameOf={nameOf} />
+          )}
+        </div>
         <div className="sill">
           <p>{door === "drawers" ? t("Search, open a drawer, pull a card. This is the page your visitors get.") : t("The table behind it. Change a cell and its card changes too.")}</p>
           <button type="button" className="btn" onClick={toEditor}>

@@ -5,30 +5,35 @@
   --shown: 92px;
   --gap: 7px;
   --lintel: 66px;
+  --ask: 316px;
+  --aisle: 30px;
   position: relative;
   display: grid;
-  grid-template-columns: 316px minmax(0, 1fr);
+  grid-template-columns: var(--ask) minmax(0, 1fr);
   align-items: start;
-  gap: 0 30px;
+  gap: 0 var(--aisle);
   padding: 0 var(--side) 0;
   background: var(--carcass);
   overflow-x: clip;
 }
 /* Slices of the neighbouring drawers, left and right. */
-.wall::before,
-.wall::after {
+.inside {
+  position: relative;
+  display: flow-root;
+}
+.inside::before,
+.inside::after {
   content: "";
   position: absolute;
-  top: calc(var(--lintel) + var(--gap));
+  inset-block: var(--gap);
   width: calc(var(--side) - var(--gap));
-  height: calc(2 * var(--slot) + var(--gap));
   background: repeating-linear-gradient(var(--drawer-lit) 0 2px, var(--drawer) 2px calc(var(--slot) - 3px), var(--drawer-shade) calc(var(--slot) - 3px) var(--slot), transparent var(--slot) calc(var(--slot) + var(--gap)));
 }
-.wall::before {
-  inset-inline-start: 0;
+.inside::before {
+  inset-inline-start: calc(-1 * (var(--ask) + var(--aisle) + var(--side)));
 }
-.wall::after {
-  inset-inline-end: 0;
+.inside::after {
+  inset-inline-start: calc(100% + var(--gap));
 }
 .cabinet {
   min-width: 0;
@@ -38,9 +43,11 @@
 .lintel {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px 24px;
+  gap: 10px 16px;
   min-height: var(--lintel);
+  padding-block: 12px;
   color: var(--on-drawer);
 }
 .lintel::before {
@@ -55,11 +62,12 @@
 }
 .plaque {
   margin-inline-end: auto;
-  padding: 8px 26px 7px;
+  padding: 8px 24px 7px;
   background: radial-gradient(circle at 11px 50%, var(--brass-shade) 2.5px, transparent 3px), radial-gradient(circle at calc(100% - 11px) 50%, var(--brass-shade) 2.5px, transparent 3px), var(--brass);
   box-shadow: inset 0 2px var(--brass-lit), inset 0 -2px var(--brass-shade);
   color: #231700;
   font: 600 17px/1.2 var(--serif);
+  white-space: nowrap;
 }
 .by {
   display: flex;
@@ -67,6 +75,7 @@
   gap: 10px;
   color: var(--on-teal-soft);
   line-height: 1.2;
+  white-space: nowrap;
 }
 .by select {
   height: 40px;
@@ -100,7 +109,7 @@
   align-items: center;
   gap: 8px;
   min-height: 42px;
-  padding: 4px 16px;
+  padding: 4px 14px;
   border: 0;
   background: none;
   color: var(--on-drawer);
@@ -147,17 +156,24 @@
   margin: 0 8px;
   background: repeating-linear-gradient(color-mix(in srgb, var(--card) 48%, var(--cave)) 0 1px, transparent 1px 3px);
 }
+/* The name has the whole width of the card, and the year stands below it. */
 .cave a {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 9px;
-  height: 43px;
-  padding: 0 11px 0 7px;
+  align-content: center;
+  align-items: baseline;
+  column-gap: 9px;
+  min-height: 43px;
+  padding: 3px 10px 2px 7px;
   background: var(--card);
   box-shadow: 0 -1px var(--cave), inset 0 1px color-mix(in srgb, #fff 50%, var(--card));
   color: var(--ink);
+  line-height: 1.22;
   text-decoration: none;
+}
+.cave a > img {
+  grid-row: 1 / 3;
+  align-self: center;
 }
 .cave a:hover {
   background: var(--stone);
@@ -172,35 +188,41 @@
   outline-offset: -3px;
 }
 .cave a > span {
-  display: grid;
-  min-width: 0;
-  line-height: 1.22;
-}
-.cave :is(strong, small) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: contents;
 }
 .cave strong {
+  grid-column: 2 / -1;
   font-size: 15.5px;
   font-weight: 600;
 }
 .cave small {
+  overflow: hidden;
   color: var(--muted);
   font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cave b {
+  grid-column: 3;
   color: var(--muted);
+  font-size: 14px;
   font-weight: 400;
-  font-size: 15px;
 }
-/* In a slim drawer the name needs the room more than the year does. */
 @container (max-width: 226px) {
   .cave a {
-    grid-template-columns: 34px minmax(0, 1fr);
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    column-gap: 7px;
+    padding-inline: 5px 7px;
   }
-  .cave b {
-    display: none;
+  [dir="rtl"] .cave a {
+    padding-inline: 7px 5px;
+  }
+  .cave a > img {
+    width: 30px;
+    height: 30px;
+  }
+  .cave strong {
+    font-size: 15px;
   }
 }
 .nobody {
@@ -246,11 +268,10 @@
   position: absolute;
   top: 76px;
   left: 50%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-content: center;
-  justify-content: space-between;
+  align-items: baseline;
   gap: 0 12px;
   width: min(100% - 40px, 236px);
   min-height: 42px;
@@ -281,7 +302,6 @@
   left: calc(100% + 4px);
 }
 .holder-name {
-  flex: 0 1 auto;
   max-width: 100%;
   overflow: hidden;
   font: 600 17px/1.25 var(--serif);
@@ -289,10 +309,24 @@
   white-space: nowrap;
 }
 .holder-count {
-  flex: none;
   color: #46605f;
   font-size: 14px;
   line-height: 1.3;
+}
+/* In slim drawers every label has the count on a line of its own. */
+@container (max-width: 300px) {
+  .holder {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    width: calc(100% - 38px);
+    padding: 4px 6px 2px;
+  }
+  .holder-name {
+    font-size: clamp(14px, 8cqi, 18px);
+  }
+  .holder-count {
+    line-height: 1.2;
+  }
 }
 .pull {
   position: absolute;
@@ -391,15 +425,18 @@
   width: 100%;
   height: 64px;
   padding: 0;
-  padding-inline-end: 40px;
   border: 0;
   border-bottom: 3px solid var(--tab);
   background: none;
   font: 600 31px/1 var(--serif);
   letter-spacing: -0.01em;
 }
+.asking-field:has(button) input {
+  padding-inline-end: 40px;
+}
 .asking-field input::placeholder {
   color: var(--muted);
+  font-size: 27px;
   font-weight: 400;
   opacity: 1;
 }
@@ -490,22 +527,14 @@
 
 @media (max-width: 1240px) {
   .wall {
-    grid-template-columns: 280px minmax(0, 1fr);
-    column-gap: 22px;
+    --ask: 280px;
+    --aisle: 22px;
   }
   .drawers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .wall::before,
-  .wall::after {
-    height: calc(4 * var(--slot) + 3 * var(--gap));
-  }
-  .lintel {
-    flex-wrap: wrap;
-    padding-block: 12px;
-  }
-  .wall::before,
-  .wall::after {
+  .inside::before,
+  .inside::after {
     display: none;
   }
 }
@@ -561,6 +590,7 @@
   .plaque {
     width: 100%;
     font-size: 16px;
+    white-space: normal;
   }
   .by {
     flex: 1;
@@ -600,7 +630,7 @@
     display: block;
   }
   .cave a {
-    height: 52px;
+    min-height: 52px;
   }
   .face {
     position: relative;
