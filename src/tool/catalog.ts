@@ -176,7 +176,7 @@ export function generate(s: Sheet, c: Settings, preview = false) {
  header p{font-size:16px;margin:0;max-width:72ch}
  form,nav,footer{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:18px 0}
  input,button,select{font:inherit;padding:10px 12px;border:1px solid #d6ddd8;border-radius:10px;background:white;color:#192323;max-width:100%;cursor:pointer}
- input{cursor:text;flex:1 1 210px;min-width:0}select{flex:1 1 130px;min-width:0;max-width:min(260px,100%)}
+ input{cursor:text;flex:1 1 230px;min-width:0}select{flex:1 1 15em;min-width:0;max-width:min(290px,100%)}
  button:hover,button[aria-pressed=true]{background:#192323;color:white}button:disabled{opacity:.45;cursor:default}
  #count{margin-inline-end:auto;font-weight:600}
  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:14px}
@@ -188,11 +188,12 @@ export function generate(s: Sheet, c: Settings, preview = false) {
  dl{margin:0}dt{font-weight:550;color:#626d69;font-size:12px}dd{margin:0;font-size:14px}dl div{border-top:1px solid #e8eae7;padding:8px 0;display:flex;gap:6px 10px;flex-wrap:wrap;justify-content:space-between}
  .table{overflow:auto}table{width:100%;border-collapse:collapse;text-align:start;background:white}
  th,td{text-align:start}
+ th,td,dt,dd,h2,section b,option{unicode-bidi:plaintext}
  :is(:lang(ar),:lang(ur),:lang(bn),:lang(hi)) :is(h1,h2){letter-spacing:normal;line-height:1.4}
  th,td{padding:12px 15px;min-width:115px;border-bottom:1px solid #e5e9e6}th{background:#e8ede9}
  footer{justify-content:center}#empty{padding:70px 8px;text-align:center}
  dd,td,header p{white-space:pre-wrap}th,td{max-width:36ch}
- @media(max-width:500px){input,select{font-size:16px}input{flex-basis:100%}select{flex-basis:90px}button{min-height:44px}}
+ @media(max-width:500px){input,select{font-size:16px;max-width:100%}input,#filter{flex-basis:100%}#order{flex-basis:14em}button{min-height:44px}button[type=reset]{flex:1 0 auto}}
  </style></head><body><main>
  <header><h1 dir="auto">${title}</h1><p dir="auto">${html(c.summary)}</p></header>
  <form><input type="search" id="term" dir="auto" aria-label="${html(t("Search all fields"))}" placeholder="${html(t("Search the collection…"))}"><select id="filter" aria-label="${html(t("Filter"))}"></select><select id="order" aria-label="${html(t("Sort by"))}"><option value="">${html(t("Original order"))}</option></select><button type="reset">${html(t("Clear"))}</button></form>

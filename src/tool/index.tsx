@@ -431,7 +431,7 @@ export default function DataPortal() {
                     checked={opt.visible.includes(i)}
                     onChange={() => toggle(i)}
                   />
-                  <span data-user-content="">{h}</span>
+                  <span data-user-content="" dir="auto">{h}</span>
                 </label>
               ))}
             </div>

@@ -9,5 +9,5 @@ export const guide = {
   ],
   question: "Does filtering remove rows from the download?",
   answer:
-    "Search changes the view. Use Publish rows to limit the export, then check the downloaded directory.",
+    "No. Preview filters only change what you see. Use Publish rows to choose which rows to export, then check the downloaded directory.",
 } as const;
