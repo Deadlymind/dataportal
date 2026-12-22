@@ -1,0 +1,145 @@
+<style>
+  .sc {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #041f21;
+    color: #0c3032;
+    font-family: var(--sans);
+  }
+  /* The drawer stands open: its walls left and right, the cards behind, the front below. */
+  .sc::before,
+  .sc::after {
+    content: "";
+    position: absolute;
+    inset-block: 0 118px;
+    width: 44px;
+    background: #0d4a4d;
+    box-shadow: inset 0 0 0 3px #083639;
+  }
+  .sc::before {
+    left: 0;
+  }
+  .sc::after {
+    right: 0;
+  }
+  .sc-back {
+    position: absolute;
+    inset: 24px 74px auto;
+    height: 90px;
+    background: repeating-linear-gradient(#7f9a98 0 2px, transparent 2px 9px);
+  }
+  .sc-card {
+    position: absolute;
+    inset: 104px 66px 74px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 20px;
+    padding: 30px 30px 60px 44px;
+    background: #fbfcfa;
+  }
+  [dir="rtl"] .sc-card {
+    padding: 30px 44px 60px 30px;
+  }
+  .sc-tab {
+    position: absolute;
+    bottom: 100%;
+    inset-inline-start: 36px;
+    display: flex;
+    align-items: center;
+    height: 66px;
+    padding: 6px 44px 0 40px;
+    background: #c6421a;
+    color: #fff;
+    font: 600 38px/1 var(--serif);
+    clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%);
+  }
+  .sc-text {
+    display: grid;
+    align-content: center;
+    height: 346px;
+    border-top: 5px solid #dd9c84;
+    font: 600 76px/1.02 var(--serif);
+    letter-spacing: -0.024em;
+    text-wrap: balance;
+  }
+  :is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .sc-text {
+    font-size: 58px;
+    line-height: 1.42;
+    letter-spacing: 0;
+  }
+  [lang="ur"] .sc-text {
+    font-size: 52px;
+    line-height: 1.6;
+  }
+  :is([lang="ja"], [lang="zh"], [lang="ko"]) .sc-text {
+    font-size: 62px;
+    line-height: 1.24;
+    letter-spacing: 0;
+  }
+  :is([lang="de"], [lang="fr"], [lang="nl"], [lang="tr"], [lang="uk"], [lang="ru"], [lang="vi"], [lang="id"]) .sc-text {
+    font-size: 64px;
+    line-height: 1.08;
+  }
+  .sc-picture {
+    align-self: start;
+    height: 326px;
+    background: #dbe5d3;
+  }
+  .sc-picture svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .sc-front {
+    position: absolute;
+    inset: auto 0 0;
+    height: 118px;
+    background: #0d4a4d;
+    box-shadow: inset 0 4px #22666a, inset 0 14px #0d4a4d, inset 0 16px #083639;
+  }
+  .sc-holder {
+    position: absolute;
+    top: 28px;
+    left: 50%;
+    display: grid;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 14px;
+    height: 62px;
+    padding: 0 26px 0 14px;
+    border: 7px solid #b98a2f;
+    background: #fbfcfa;
+    box-shadow: 0 0 0 2px #7c5a17, inset 0 0 0 2px #7c5a17, 0 7px 0 2px #083639;
+    font: 600 31px/1 var(--serif);
+    direction: ltr;
+    translate: -50% 0;
+  }
+  .sc-holder img {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+  }
+  .sc-holder::after {
+    content: "";
+    position: absolute;
+    top: calc(100% + 8px);
+    left: calc(50% - 58px);
+    width: 116px;
+    height: 34px;
+    border-radius: 0 0 58px 58px / 0 0 34px 34px;
+    background: #b98a2f;
+    box-shadow: inset 0 5px #e0bb69, 0 0 0 2px #7c5a17;
+  }
+</style>
+<div class="sc">
+  <div class="sc-back"></div>
+  <div class="sc-card">
+    <div class="sc-tab"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14ZM16 16l5 5" /></svg></div>
+    <div class="sc-text" data-fit>{{text}}</div>
+    <div class="sc-picture"><svg xmlns="http://www.w3.org/2000/svg" viewBox="12 16 216 216"><g transform="rotate(-9 120 120)"><path d="M120 90V186" fill="none" stroke="#e9eef0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /><path d="M120 184V200a12 12 0 0 1-24 0v-5" fill="none" stroke="#dc7a26" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" /><path d="M120 56C76.9 56 42 88.2 42 128Q47.2 124.4 52.5 134C52.5 94.2 82.7 59.3 120 56Z" fill="#f0c854" /><path d="M120 56C82.7 59.3 52.5 94.2 52.5 134Q66.7 126 81 138.4C81 98.6 98.5 61.7 120 56Z" fill="#efc344" /><path d="M120 56C98.5 61.7 81 98.6 81 138.4Q100.5 126.9 120 140C120 100.2 120 62.6 120 56Z" fill="#eec03c" /><path d="M120 56C120 62.6 120 100.2 120 140Q139.5 126.9 159 138.4C159 98.6 141.5 61.7 120 56Z" fill="#dbb031" /><path d="M120 56C141.5 61.7 159 98.6 159 138.4Q173.3 126 187.5 134C187.5 94.2 157.3 59.3 120 56Z" fill="#d1a930" /><path d="M120 56C157.3 59.3 187.5 94.2 187.5 134Q192.8 124.4 198 128C198 88.2 163.1 56 120 56Z" fill="#bf9d2f" /><path d="M120 56C82.7 59.3 52.5 94.2 52.5 134" fill="none" stroke="#a3892c" stroke-width="1.1" stroke-opacity=".55" /><path d="M120 56C98.5 61.7 81 98.6 81 138.4" fill="none" stroke="#a3892c" stroke-width="1.1" stroke-opacity=".55" /><path d="M120 56C120 62.6 120 100.2 120 140" fill="none" stroke="#a3892c" stroke-width="1.1" stroke-opacity=".55" /><path d="M120 56C141.5 61.7 159 98.6 159 138.4" fill="none" stroke="#a3892c" stroke-width="1.1" stroke-opacity=".55" /><path d="M120 56C157.3 59.3 187.5 94.2 187.5 134" fill="none" stroke="#a3892c" stroke-width="1.1" stroke-opacity=".55" /><circle cx="42" cy="129" r="2" fill="#38424a" /><circle cx="52.5" cy="135" r="2" fill="#38424a" /><circle cx="81" cy="139.4" r="2" fill="#38424a" /><circle cx="120" cy="141" r="2" fill="#38424a" /><circle cx="159" cy="139.4" r="2" fill="#38424a" /><circle cx="187.5" cy="135" r="2" fill="#38424a" /><circle cx="198" cy="129" r="2" fill="#38424a" /><circle cx="97" cy="90" r="7" fill="#fff" /><circle cx="98" cy="91" r="3.5" fill="#10292c" /><circle cx="143" cy="90" r="7" fill="#fff" /><circle cx="144" cy="91" r="3.5" fill="#10292c" /><path d="M99 108q21-13 42 0q-21 17-42 0Z" fill="#dc7a26" /></g></svg></div>
+  </div>
+  <div class="sc-front">
+    <div class="sc-holder"><img src="/icon.svg" alt="" />{{name}}</div>
+  </div>
+</div>

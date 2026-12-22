@@ -88,7 +88,6 @@ body {
   background: var(--stone);
   color: var(--ink);
   font: 400 17px/1.55 var(--sans);
-  font-variant-numeric: tabular-nums;
   display: flex;
   flex-direction: column;
   min-height: 100vh;

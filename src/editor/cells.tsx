@@ -144,7 +144,7 @@ export function Cells({ bench, onLit }: { bench: Bench; onLit: (source: number |
         </thead>
         <tbody>
           {from > 0 ? (
-            <tr aria-hidden="true" className="room">
+            <tr className="room">
               <td colSpan={sheet.headers.length + 1} style={{ height: from * high }} />
             </tr>
           ) : null}
@@ -165,7 +165,7 @@ export function Cells({ bench, onLit }: { bench: Bench; onLit: (source: number |
             );
           })}
           {to < count ? (
-            <tr aria-hidden="true" className="room">
+            <tr className="room">
               <td colSpan={sheet.headers.length + 1} style={{ height: (count - to) * high }} />
             </tr>
           ) : null}

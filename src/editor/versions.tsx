@@ -50,7 +50,7 @@ export function VersionsDialog({ bench }: { bench: Bench }) {
     return (
       <>
         <h2 id="versions-title">{t("What is new in {name}", { name })}</h2>
-        <div className="parts" role="group" aria-label={t("Show")}>
+        <fieldset className="parts" aria-label={t("Show")}>
           {parts.map((part) => (
             <button key={part.id} type="button" data-part={part.id} aria-pressed={shown === part.id} onClick={() => setChosen(part.id)}>
               <b>{part.count}</b>
@@ -61,7 +61,7 @@ export function VersionsDialog({ bench }: { bench: Bench }) {
             <b>{same}</b>
             {t("Unchanged")}
           </p>
-        </div>
+        </fieldset>
         <div className="list" data-scroll="">
           {total ? (
             <ul>

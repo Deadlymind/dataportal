@@ -1,6 +1,6 @@
 // The part of the page that draws: it turns the state into markup, always the
 // whole page at once. Like the core it refers to nothing outside itself.
-import type { Extent, Facet, Portal, Survey } from "./core";
+import type { Extent, Facet, Portal } from "./core";
 import type { Labels, PageOptions, PortalColumn, Query, View } from "./types";
 
 export type State = {
@@ -19,10 +19,10 @@ type Piece = { html: string } | string | number | boolean | null | undefined | r
 export function createViews(portal: Portal, labels: Labels, options: PageOptions, level: 1 | 2) {
   const { columns, rows, data } = portal;
 
-  const escape = (text: string) => text.replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`);
+  const safe = (text: string) => text.replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`);
   const flat = (piece: Piece): string => {
     if (piece === null || piece === undefined || typeof piece === "boolean") return "";
-    if (typeof piece === "string") return escape(piece);
+    if (typeof piece === "string") return safe(piece);
     if (typeof piece === "number") return String(piece);
     return "html" in piece ? piece.html : piece.map(flat).join("");
   };
@@ -272,7 +272,7 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
     const single = query.entry >= 0;
     const listed = !single && query.list !== null;
     return flat(
-      html`<header class="head" data-key="head"><div class="name">${raw(`<h${level} class="site">`)}<a href="#" data-go="new">${options.title}</a>${raw(`</h${level}>`)}${options.summary && !single && !listed ? html`<p>${options.summary}</p>` : null}</div><div class="find"><label for="q">${labels.search}</label>${icon("search")}<input id="q" type="search" data-act="words" value="${query.words}" placeholder="${labels.searchAll}" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>${
+      html`<header class="${single || listed ? "head slim" : "head"}" data-key="head"><div class="name">${raw(`<h${level} class="site">`)}<a href="#" data-go="new">${options.title}</a>${raw(`</h${level}>`)}${options.summary && !single && !listed ? html`<p>${options.summary}</p>` : null}</div><div class="find"><label for="q">${labels.search}</label>${icon("search")}<input id="q" type="search" data-act="words" value="${query.words}" placeholder="${labels.searchAll}" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>${
         options.shortlist ? html`<a class="mine" href="${to({ entry: -1, list: [...kept] })}" data-go="entry">${icon("keep")}<span>${labels.shortlist}</span><b>${kept.length}</b></a>` : null
       }</header>${single ? entry(query.entry) : listed ? shortlist(query.list ?? []) : html`<div class="body" data-key="body">${panel()}${results()}</div>`}<p class="say" role="status">${single || listed ? "" : counted(survey.rows.length)}</p>`,
     );
@@ -291,4 +291,3 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
 
   return { page, text, titleOf, pictureOf };
 }
-export type { Survey };

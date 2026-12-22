@@ -69,7 +69,7 @@ export function Raw({ museum, words, narrowed, nameOf }: { museum: Museum; words
         </colgroup>
         <thead>
           <tr>
-            <th aria-hidden="true" />
+            <td />
             {sheet.headers.map((heading, column) => {
               const role = slots.find(({ source }) => source === column)?.role ?? "hidden";
               return (

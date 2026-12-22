@@ -69,7 +69,7 @@ test("the wall of drawers finds, filters and changes with its table", async ({ p
   await page.getByRole("spinbutton", { name: "From" }).fill("1980");
   await page.getByRole("spinbutton", { name: "From" }).press("Enter");
   await expect(page.locator(".tally strong")).not.toHaveText("14");
-  expect(page.url()).toContain("#");
+  await expect.poll(() => decodeURIComponent(page.url())).toContain("condition=");
   await shoot(page, "home-filters");
   await page.getByRole("button", { name: "Clear filters" }).click();
 
@@ -78,10 +78,11 @@ test("the wall of drawers finds, filters and changes with its table", async ({ p
   await expect(page.locator(".tally")).toContainText("1 / 60");
   await page.locator(".doors button", { hasText: "Spreadsheet" }).click();
   await settle(page, 500);
-  const cell = page.getByRole("textbox", { name: "Name, 42", exact: true });
-  await expect(cell).toHaveValue("Frog Captain");
+  const cell = page.locator('.raw input[value="Frog Captain"]');
+  await expect(cell).toBeInViewport();
   await shoot(page, "home-spreadsheet");
   await cell.fill("Frog Admiral");
+  await expect(page.locator(".undo-cells")).toBeEnabled();
   await page.locator(".doors button", { hasText: "Drawers" }).click();
   await expect(page.locator(".cave strong", { hasText: "Frog Admiral" })).toBeVisible();
 
@@ -145,9 +146,29 @@ test("the finished file on the home page keeps the secret", async ({ page }) => 
   await expect(page.frameLocator("iframe").locator(".card").first()).toBeVisible();
   const [saved] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download this file" }).click()]);
   const { html } = await keep(saved);
-  for (const secret of ["Casimir Pell", "Miss Quill", "Handed in by"]) expect(html).not.toContain(secret);
+  for (const secret of ["Casimir Pell", "Miss Quill", "Ida Nox", "Handed in by"]) expect(html).not.toContain(secret);
   expect(html).toContain("Professor Duck");
   expect(html).not.toMatch(/(?:src|href)=["']?https?:/);
+});
+
+test("the layout holds between the usual sizes", async ({ page }) => {
+  for (const [name, width, height] of [["wide", 1920, 1000], ["laptop", 1280, 720], ["small", 1024, 768], ["narrow", 360, 740]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const [route, title] of [["/", "home"], ["/editor/", "editor"]] as const) {
+      await page.goto(route);
+      await settle(page, 500);
+      expect(await overflow(page), `${title} at ${width}`).toEqual([]);
+      await shoot(page, `at-${name}-${title}`);
+    }
+    if (width === 360) continue;
+    await page.goto("/");
+    await settle(page);
+    for (const part of ["desk", "finished", "rack"]) {
+      await page.locator(`.${part}`).evaluate((one) => one.scrollIntoView({ behavior: "instant", block: "start" }));
+      await settle(page, part === "finished" ? 2500 : 400);
+      await shoot(page, `at-${name}-${part}`);
+    }
+  }
 });
 
 /* The editor */
@@ -304,7 +325,7 @@ test("reads a workbook with dates and changes the worksheet", async ({ page }) =
   await expect(portal(page).locator(".site")).toHaveText("Season");
   await expect(portal(page).locator('fieldset[data-key="r-day"] input[type="date"]').first()).toHaveValue("2025-03-04");
   await portal(page).locator(".views a", { hasText: "Timeline" }).click();
-  await expect(portal(page).locator(".period").first()).toHaveText("2025");
+  await expect(portal(page).locator(".period").first()).toHaveText("March 2025");
   await drawer(page, "Table").click();
   await page.getByLabel("Worksheet").selectOption("Guests");
   await expect(portal(page).locator(".title", { hasText: "Ann" })).toBeVisible();

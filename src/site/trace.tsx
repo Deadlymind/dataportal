@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { t } from "@/i18n";
 import type { Role } from "@/portal/types";
-import { at, museum, pictureFor } from "@/sample/museum";
+import { at, museum, pictureFor, rowNamed } from "@/sample/museum";
 import { useLocale } from "@/use-locale";
 
 const jobs: { role: Role; name: string; does: string }[] = [
@@ -21,21 +21,21 @@ export function Trace() {
   useLocale();
   const [role, setRole] = useState<Role>("category");
   const { headers, rows } = museum();
-  const row = rows[41];
+  const row = rows[rowNamed("Professor Duck")];
   const on = (column: number) => (roleOf[column] === role ? true : undefined);
   const fields = [at.found, at.year, at.length, at.state, at.colour];
   return (
     <figure className="trace" data-user-content="">
-      <div className="trace-roles" role="group" aria-label={t("What the column is")}>
+      <fieldset className="trace-roles" aria-label={t("What the column is")}>
         {jobs.map((job) => (
           <button key={job.role} type="button" aria-pressed={role === job.role} onClick={() => setRole(job.role)}>
             {t(job.name)}
           </button>
         ))}
-      </div>
+      </fieldset>
       <div className="trace-body">
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the row scrolls sideways, also by keyboard */}
-        <div className="trace-row" tabIndex={0} role="group" aria-label={t("One row of the table")}>
+        <section className="trace-row" tabIndex={0} aria-label={t("One row of the table")}>
           <table>
             <thead>
               <tr>
@@ -56,7 +56,7 @@ export function Trace() {
               </tr>
             </tbody>
           </table>
-        </div>
+        </section>
         <div className="trace-out">
           <div className="trace-card">
             <p className="trace-tab" data-on={on(at.type)}>

@@ -72,6 +72,12 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
           <Search size={17} strokeWidth={2.2} />
           Search
         </p>
+        <p className="tally">
+          <strong>{survey.rows.length}</strong> / {portal.rows.length}
+          <span className="hide" role="status" data-user-content="">
+            {plural(survey.rows.length, "{count} entry", "{count} entries")}
+          </span>
+        </p>
         <div className="asking-field">
           <label className="hide" htmlFor="wall-search">
             Search all fields
@@ -100,12 +106,6 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
           <p className="plaque" data-user-content="">
             {t("Museum of Lost Umbrellas")}
           </p>
-          <p className="tally">
-            <strong>{survey.rows.length}</strong> / {portal.rows.length}
-            <span className="hide" role="status" data-user-content="">
-              {plural(survey.rows.length, "{count} entry", "{count} entries")}
-            </span>
-          </p>
           {door === "drawers" ? (
             <label className="by">
               <span>Drawers by</span>
@@ -124,7 +124,7 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
               Undo my changes
             </button>
           )}
-          <div className="doors" role="group" aria-label="View">
+          <fieldset className="doors" aria-label="View">
             <button type="button" aria-pressed={door === "drawers"} onClick={() => change("drawers")}>
               <LayoutGrid size={18} aria-hidden="true" />
               Drawers
@@ -133,7 +133,7 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
               <Table2 size={18} aria-hidden="true" />
               Spreadsheet
             </button>
-          </div>
+          </fieldset>
         </div>
         {door === "drawers" ? (
           <ol className="drawers">

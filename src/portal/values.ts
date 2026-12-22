@@ -206,7 +206,10 @@ function splitOf(cells: readonly string[], different: number): string {
     const parts = cells.flatMap((cell) => cell.split(sign).map((part) => part.trim())).filter(Boolean);
     const [, , distinct] = most(parts);
     // A list of tags repeats itself: far fewer words than cells. An address does not.
-    if (parts.length / distinct >= 2 && distinct <= Math.max(24, cells.length * 0.4) && distinct < Math.max(different, 6) + 1 && parts.every((part) => part.length <= 40)) return sign;
+    // In a short table less is enough, when the cells hold one word here and three there.
+    const repeats = parts.length / distinct;
+    const loose = repeats >= 1.4 && new Set(cells.map((cell) => cell.split(sign).length)).size > 1 && parts.every((part) => part.length <= 24);
+    if ((repeats >= 2 || loose) && distinct <= Math.max(24, cells.length * 0.4) && distinct < Math.max(different, 6) + 1 && parts.every((part) => part.length <= 40)) return sign;
   }
   return "";
 }

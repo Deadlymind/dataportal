@@ -7,7 +7,7 @@ import { buildPage } from "@/portal/build";
 import { createPortal } from "@/portal/core";
 import { pageLabels } from "@/portal/labels";
 import type { Query, Sheet } from "@/portal/types";
-import { at, museum, pictureFor } from "@/sample/museum";
+import { at, museum, pictureFor, rowNamed } from "@/sample/museum";
 import { sampleSettings } from "@/sample/settings";
 import { useLocale } from "@/use-locale";
 
@@ -23,7 +23,7 @@ export function useMuseum() {
   const built = useMemo(() => buildPage({ sheet, settings: sampleSettings(), picture: pictureFor }, lang, rtl(), pageLabels()), [sheet, lang]);
   const portal = useMemo(() => createPortal(built.data), [built]);
   const [query, setQuery] = useState<Query>(() => ({ ...portal.blank(), words: opening(lang) }));
-  const [chosen, setChosen] = useState(41);
+  const [chosen, setChosen] = useState(() => rowNamed("Professor Duck"));
   const touched = useRef(false);
 
   // A shared address wins over the demonstration.

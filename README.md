@@ -1,19 +1,55 @@
+![The home page: a steel cabinet with a drawer for every kind of umbrella. The search for yellow has opened six of them.](.github/screenshot.jpg)
+
 # DataPortal
 
-[Open DataPortal](https://dataportal.deadlymind.com) · [More free tools](https://deadlymind.com/en/loadout)
+A spreadsheet goes in, a catalogue comes out: one HTML file that anyone can search, filter, leaf through and print. It needs no server, and nothing is uploaded.
 
-Make a searchable catalogue from a spreadsheet. Open a CSV or Excel file, choose the columns to show and save an interactive HTML page.
+[Open DataPortal](https://dataportal.deadlymind.com), or see [more free tools](https://deadlymind.com/en/loadout).
 
-## Running locally
+## The page you get
 
-Use Node.js 26.15.1 and npm 12. Run `npm ci` and `npm run dev`, then open http://localhost:3000.
+- A search over every field, and filters that belong to the data: tick several values in several columns, or set a range of numbers, years and dates. Each value shows how many entries it has at the moment.
+- Four layouts: cards, a table, a gallery and a timeline.
+- A page of its own for every entry, with the previous and next one of the same search.
+- The view is kept in the address, so a search can be sent to somebody else.
+- A shortlist for visitors that survives a reload, prints, and copies as text or as a link.
+- Three looks, your own two colours, light and dark, right to left where the language asks for it.
+- Pictures, typefaces, data and program are all in the one file. A rule in the page itself forbids it to load anything else.
 
-## Quality checks
+## The editor
 
-Run `npm run check` for Biome lint, strict TypeScript, Vitest and a production static build. The tool and its tests live in `src/tool`. The shell, metadata and theme live in `src/app`.
+- Opens CSV, TSV, Excel and ODS files with their worksheets, or cells pasted from anywhere.
+- Reads numbers, units, dates and lists the way people write them, and suggests what each column should do. Drag a column behind another guide card to change its job. Columns that look private start out hidden, and hidden columns are left out of the file.
+- Takes pictures from a folder, from file names in the table, by the name of the entry, or from the web, and makes them smaller first.
+- Shows the finished page live, in three widths, and the table beside it with editable cells.
+- Compares the next version of a table with the open one: new, changed, gone. Settings stay.
+- Undo and redo for everything, keyboard shortcuts, and a draft that is there again next time.
 
-## Privacy and deployment
+## Privacy
 
-All processing happens in the browser. There is no application server, account, analytics SDK or file upload. Fonts ship with the site. Shared or downloaded files may contain your content.
+Files are read, changed and written in the browser. There is no account, no analytics and no upload. The draft stays in the storage of the browser and can be cleared on the privacy page. One exception is yours to decide: pictures that you leave at their web address are loaded from there.
 
-Serve the contents of `out/` at the website root. On a push to main, GitHub Actions checks the project and publishes the static site archive and SHA-256 checksum to the live release. No deployment secrets are needed.
+## How it is built
+
+A static Next.js site with strict TypeScript and plain CSS.
+
+| Folder | What is in it |
+|---|---|
+| `src/portal` | The engine: reading tables, guessing columns, the core, the views and the program of the finished page. The same functions run on the home page, in the editor and in the exported file, which carries their source text. |
+| `src/editor` | The workspace |
+| `src/home` | The home page |
+| `src/sample` | The Museum of Lost Umbrellas: sixty entries, drawn by a small program |
+| `src/kit` | What this app shares with the other tools |
+
+## Development
+
+Node.js 26 and npm 12.
+
+```sh
+npm ci
+npm run dev        # http://localhost:3000
+npm run check      # lint, types, unit tests and the static build in out/
+npm run e2e        # browser tests against out/, with Playwright and Chrome
+```
+
+A push to `main` runs the checks and publishes `out/` to the live site.

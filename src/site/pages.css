@@ -155,19 +155,9 @@
   grid-template-columns: minmax(0, 1fr) 36%;
   gap: 18px;
   margin-top: 30px;
-  padding: 18px 18px 40px 22px;
+  padding: 18px 18px 14px 22px;
   background: var(--card);
   color: var(--ink);
-}
-.trace-card::after {
-  content: "";
-  position: absolute;
-  bottom: 12px;
-  left: calc(50% - 9px);
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--drawer);
 }
 .trace-card h3 {
   padding-bottom: 8px;
@@ -183,6 +173,9 @@
 }
 .trace-card dt {
   color: var(--muted);
+}
+.trace-card [data-on] dt {
+  color: inherit;
 }
 .trace-card dd {
   text-align: end;

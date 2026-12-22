@@ -22,7 +22,7 @@
   text-align: start;
   font-weight: 400;
 }
-.raw thead th {
+.raw thead :is(th, td) {
   position: sticky;
   z-index: 2;
   top: 0;

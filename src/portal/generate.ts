@@ -8,7 +8,7 @@ import { colours, sheetFor } from "./style";
 import type { PortalPage } from "./types";
 import { createViews } from "./views";
 
-const escape = (text: string) => text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`);
+const safe = (text: string) => text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`);
 /** The program must not contain what would end its own element. */
 const sourceOf = (work: (...args: never[]) => unknown) => `(${work.toString()})`.replace(/<(?=\/script|!--)/gi, "\\x3c");
 export const program = (): string =>
@@ -45,15 +45,15 @@ export async function finish(page: PortalPage, letters = ""): Promise<Finished> 
 <html lang="${data.lang}" dir="${data.rtl ? "rtl" : "ltr"}">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="${escape(policy)}">
+<meta http-equiv="Content-Security-Policy" content="${safe(policy)}">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escape(options.title)}</title>
-${options.summary ? `<meta name="description" content="${escape(options.summary)}">\n` : ""}<meta name="generator" content="DataPortal">
+<title>${safe(options.title)}</title>
+${options.summary ? `<meta name="description" content="${safe(options.summary)}">\n` : ""}<meta name="generator" content="DataPortal">
 <link rel="icon" href="${mark(options.accent, options.tab)}">
 <style>${letters}${style}</style>
 </head>
 <body>
-<noscript><p style="margin:0;padding:12px 16px;font:16px/1.5 system-ui">${escape(labels.script)}</p></noscript>
+<noscript><p style="margin:0;padding:12px 16px;font:16px/1.5 system-ui">${safe(labels.script)}</p></noscript>
 <div id="portal" class="dp" lang="${data.lang}" dir="${data.rtl ? "rtl" : "ltr"}" data-look="${options.look}" data-scheme="${options.scheme}">${first}</div>
 <script type="application/json" id="data">${json}</script>
 <script>${code}</script>

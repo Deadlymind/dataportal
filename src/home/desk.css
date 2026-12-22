@@ -29,17 +29,6 @@
 .turned:focus-visible {
   outline-offset: 6px;
 }
-.turned::after {
-  content: "";
-  position: absolute;
-  bottom: 24px;
-  left: calc(50% - 15px);
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--stone);
-}
 .turned[data-turning] {
   animation: turn 0.24s ease-out;
 }
@@ -65,10 +54,10 @@
   margin: 26px;
 }
 .turned-words {
-  padding: 34px 44px 84px 24px;
+  padding: 34px 44px 36px 24px;
 }
 [dir="rtl"] .turned-words {
-  padding: 34px 24px 84px 44px;
+  padding: 34px 24px 36px 44px;
 }
 .turned h3 {
   padding-bottom: 14px;
@@ -216,10 +205,7 @@
   }
   .turned-words,
   [dir="rtl"] .turned-words {
-    padding: 14px 18px 72px;
-  }
-  .turned::after {
-    bottom: 19px;
+    padding: 14px 18px 24px;
   }
   .turned-tab {
     font-size: 17px;

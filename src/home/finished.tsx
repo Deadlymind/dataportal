@@ -7,6 +7,7 @@ import { plural, t } from "@/i18n";
 import { fileName, save } from "@/kit";
 import type { Finished as File } from "@/portal/generate";
 import { useLocale } from "@/use-locale";
+import { Still } from "./still";
 import type { Museum } from "./use-museum";
 import "./finished.css";
 
@@ -31,6 +32,19 @@ function useFile({ built }: Museum) {
   return file;
 }
 
+/** Whether any of this can be seen at the moment. */
+function useInView<Box extends HTMLElement>() {
+  const box = useRef<Box>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (!box.current) return;
+    const watcher = new IntersectionObserver(([entry]) => setSeen(entry.isIntersecting));
+    watcher.observe(box.current);
+    return () => watcher.disconnect();
+  }, []);
+  return { box, seen };
+}
+
 const kilobytes = (bytes: number) => Math.round(bytes / 1000).toLocaleString("en-GB");
 
 export function Finished({ museum }: { museum: Museum }) {
@@ -43,16 +57,15 @@ export function Finished({ museum }: { museum: Museum }) {
   const word = asked ?? secret;
   const times = useMemo(() => (file && word.trim() ? file.html.split(word.trim()).length - 1 : 0), [file, word]);
   const addresses = useMemo(() => file?.html.match(/(?:src|href)=["']?https?:|url\(["']?https?:/gi)?.length ?? 0, [file]);
-  const frame = useRef<HTMLIFrameElement>(null);
+  const { box, seen } = useInView<HTMLElement>();
+  const [running, setRunning] = useState(false);
   const name = fileName(built.options.title, "html");
-  const parts = file
-    ? ([
-        ["pictures", t("60 pictures"), file.size.pictures],
-        ["letters", t("Two typefaces"), file.size.letters],
-        ["program", t("Search, filters and layouts"), file.size.program],
-        ["data", t("The table"), file.size.data],
-      ] as const)
-    : [];
+  const parts = [
+    ["pictures", t("60 pictures")],
+    ["letters", t("Two typefaces")],
+    ["program", t("Search, filters and layouts")],
+    ["data", t("The table")],
+  ] as const;
 
   return (
     <section className="finished" aria-labelledby="finished-title">
@@ -63,23 +76,21 @@ export function Finished({ museum }: { museum: Museum }) {
           <strong>{file ? kilobytes(file.size.all) : "…"}</strong> KB
         </p>
         <div className="finished-bar" aria-hidden="true">
-          {parts.map(([part, , size]) => (
-            <i key={part} data-part={part} style={{ flexGrow: size }} />
-          ))}
+          {file ? parts.map(([part]) => <i key={part} data-part={part} style={{ flexGrow: file.size[part] }} />) : null}
         </div>
         <dl className="finished-parts" data-user-content="">
-          {parts.map(([part, label, size]) => (
+          {parts.map(([part, label]) => (
             <div key={part}>
               <dt>
                 <i data-part={part} />
                 {label}
               </dt>
-              <dd>{kilobytes(size)} KB</dd>
+              <dd>{file ? `${kilobytes(file.size[part])} KB` : "…"}</dd>
             </div>
           ))}
           <div>
             <dt>{t("Addresses it loads anything from")}</dt>
-            <dd>{file ? addresses : ""}</dd>
+            <dd>{file ? addresses : "…"}</dd>
           </div>
         </dl>
         <div className="finished-probe">
@@ -99,20 +110,12 @@ export function Finished({ museum }: { museum: Museum }) {
           Download this file
         </button>
       </div>
-      <figure className="finished-file">
+      <figure className="finished-file" ref={box}>
         <figcaption translate="no">{name}</figcaption>
-        {file ? (
-          <iframe ref={frame} title={t("The finished file, running")} srcDoc={file.html} sandbox="allow-scripts allow-popups allow-modals allow-downloads" />
-        ) : (
-          <div className="finished-soon" data-user-content="">
-            <b>{built.options.title}</b>
-            <ul>
-              {sheet.rows.slice(0, 9).map((row) => (
-                <li key={row[0]}>{row[0]}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <div className="finished-screen" data-live={(running && seen) || undefined}>
+          <Still page={built} />
+          {file ? <iframe title={t("The finished file, running")} srcDoc={file.html} onLoad={() => setRunning(true)} sandbox="allow-scripts allow-popups allow-modals allow-downloads" /> : null}
+        </div>
       </figure>
     </section>
   );

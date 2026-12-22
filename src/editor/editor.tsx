@@ -104,7 +104,7 @@ export function Editor() {
           <ClipboardPaste size={19} aria-hidden="true" />
           {t("Paste cells")}
         </button>
-        <div className="tools-doors" role="group" aria-label={view}>
+        <fieldset className="tools-doors" aria-label={view}>
           <button type="button" aria-pressed={door === "page"} onClick={() => setDoor("page")}>
             <PanelsTopLeft size={18} aria-hidden="true" />
             {t("Page")}
@@ -113,7 +113,7 @@ export function Editor() {
             <Table2 size={18} aria-hidden="true" />
             {t("Table")}
           </button>
-        </div>
+        </fieldset>
         <div className="tools-steps">
           {tool(t("Undo"), bench.undo, bench.canUndo, <Undo2 size={20} aria-hidden="true" />)}
           {tool(t("Redo"), bench.redo, bench.canRedo, <Redo2 size={20} aria-hidden="true" />)}

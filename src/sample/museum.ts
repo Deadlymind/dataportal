@@ -125,6 +125,18 @@ const arrivals: readonly Entry[] = [
   ["Storm in a Teacup", "child", "bakery", 2025, 52, "inside", ["Blue", "White"], "Small, furious, blue.", "plain", "#4f8fb8"],
 ];
 
+const all = [...entries, ...arrivals];
+/** The table is not sorted by kind: every kind is spread over all of it, as things came in. */
+const dealt: readonly Entry[] = entries
+  .map((entry, index) => {
+    const kin = entries.filter(([, kind]) => kind === entry[1]);
+    return { entry, index, place: (kin.indexOf(entry) + 0.5) / kin.length };
+  })
+  .sort((a, b) => a.place - b.place || a.index - b.index)
+  .map(({ entry }) => entry);
+/** The row of an entry, by its English name. */
+export const rowNamed = (name: string): number => dealt.findIndex((entry) => entry[0] === name);
+
 const artOf = ([name, kind, , , , damage, [first, second = "White"], , pattern = "plain", shade]: Entry, index: number): Art => ({
   kind,
   damage,
@@ -151,11 +163,11 @@ export const at = { name: 0, type: 1, found: 2, year: 3, length: 4, state: 5, co
 const headings = (): string[] => [t("Name"), t("Kind"), t("Found at"), t("Year"), t("Length"), t("Condition"), t("Colour"), t("Note"), t("Picture"), t("Handed in by")];
 
 /** The table in the language of the moment. */
-export const museum = (): Sheet => ({ headers: headings(), rows: entries.map(rowOf) });
+export const museum = (): Sheet => ({ headers: headings(), rows: dealt.map(rowOf) });
 
 /** Next month's version: three new, two changed, one gone because its owner came back. */
 export function nextMuseum(): Sheet {
-  const rows = museum().rows.filter((_, index) => entries[index][0] !== "Second Best");
+  const rows = museum().rows.filter((_, index) => dealt[index][0] !== "Second Best");
   const change = (name: string, column: number, value: string) => {
     const row = rows.find((one) => one[at.name] === t(name));
     if (row) row[column] = value;
@@ -166,7 +178,7 @@ export function nextMuseum(): Sheet {
   return { headers: headings(), rows: [...rows, ...arrivals.map(rowOf)] };
 }
 
-const arts = new Map<string, Art>([...entries, ...arrivals].map((entry, index) => [fileOf(entry[0]), artOf(entry, index)]));
+const arts = new Map<string, Art>(all.map((entry, index) => [fileOf(entry[0]), artOf(entry, index)]));
 /** The drawing that belongs to a file name in the picture column. */
 export const artFor = (file: string): Art | undefined => arts.get(file);
 
@@ -190,4 +202,4 @@ export function thumbFor(file: string): string | undefined {
 export const pictures = (): Record<string, string> => Object.fromEntries([...arts.keys()].map((file) => [file, pictureFor(file) ?? ""]));
 
 /** What a translator needs to see: every text of the collection. */
-export const sampleTexts = (): string[] => [...new Set([...Object.values(types), ...Object.values(states), ...Object.values(places).map(([place]) => place), ...Object.keys(inks), ...[...entries, ...arrivals].flatMap((entry) => [entry[0], entry[7]]), "Mended in spring. Still cross."])];
+export const sampleTexts = (): string[] => [...new Set([...Object.values(types), ...Object.values(states), ...Object.values(places).map(([place]) => place), ...Object.keys(inks), ...all.flatMap((entry) => [entry[0], entry[7]]), "Mended in spring. Still cross."])];

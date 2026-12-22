@@ -55,5 +55,6 @@ it("tells what a column is about", () => {
   expect(profileOf(["", ""], "en").kind).toBe("empty");
   const colours = ["Red, White", "Blue", "Red", "White, Blue", "Blue, Red", "White", "Red, Blue", "White"];
   expect(profileOf(colours, "en")).toMatchObject({ kind: "text", split: "," });
+  expect(profileOf(["red, white", "blue", "grey, white", "black", "red, blue", "green"], "en").split).toBe(",");
   expect(profileOf(["Mill Lane 4, back door", "High Street 9, first floor", "Quay 1, left"], "en").split).toBe("");
 });

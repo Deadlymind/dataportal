@@ -3,7 +3,7 @@
 // Two number columns of the table are enough for that.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
-import { artFor } from "@/sample/museum";
+import { artFor, rowNamed } from "@/sample/museum";
 import { hanging } from "@/sample/umbrella";
 import type { Museum } from "./use-museum";
 import "./rack.css";
@@ -18,7 +18,7 @@ export function Rack({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
   const lengths = portal.extents.find(({ column }) => column.source === columns.length)?.of;
   const year = portal.columns.find(({ source }) => source === columns.year)?.key ?? "";
   const periods = useMemo(() => portal.periods(portal.ordered(year)), [portal, year]);
-  const [near, setNear] = useState(29);
+  const [near, setNear] = useState(() => rowNamed("Lemon Promenade"));
   const rail = useRef<HTMLDivElement>(null);
   const [ends, setEnds] = useState({ start: true, end: false });
 
@@ -42,7 +42,7 @@ export function Rack({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
         <p>Every number and date column gives a range to filter by. Years also give a timeline. These hang by the year they were found, at the length written in the table.</p>
       </div>
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the rail scrolls sideways, also by keyboard */}
-      <div className="rail" ref={rail} tabIndex={0} role="group" aria-label={t("Umbrellas by year")} data-start={ends.start || undefined} data-end={ends.end || undefined} data-user-content="">
+      <section className="rail" ref={rail} tabIndex={0} aria-label={t("Umbrellas by year")} data-start={ends.start || undefined} data-end={ends.end || undefined} data-user-content="">
         <ol>
           {periods.map((period) => (
             <li key={period.name}>
@@ -65,7 +65,7 @@ export function Rack({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
             </li>
           ))}
         </ol>
-      </div>
+      </section>
       <div className="rail-scale" aria-hidden="true" data-user-content="">
         {[25, 50, 75, 100].map((long) => (
           <span key={long} style={{ top: long * scale }}>

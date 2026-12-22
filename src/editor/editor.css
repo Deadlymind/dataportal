@@ -1,11 +1,12 @@
 /* The workspace fills the window below the header. Steel around, paper inside. */
+html:has(.bench-top):has(.k-sheet[open]) {
+  scrollbar-gutter: auto;
+}
 .bench-top {
   --chest: clamp(300px, 25vw, 372px);
   position: relative;
   display: grid;
-  grid-template: "tools export" 62px "chest floor" minmax(0, 1fr) / var(--chest) minmax(0, 1fr);
-  grid-template-areas: "tools tools export" "chest floor floor";
-  grid-template-columns: var(--chest) minmax(0, 1fr) auto;
+  grid-template: "tools tools export" 62px "chest floor floor" minmax(0, 1fr) / var(--chest) minmax(0, 1fr) auto;
   height: calc(100dvh - 68px);
   min-height: 560px;
   background: var(--carcass);
@@ -285,12 +286,15 @@
     flex: none;
     justify-content: center;
     min-height: 0;
-    padding: 3px 4px 2px;
+    display: block;
+    padding: 3px 3px 2px;
+    overflow: hidden;
     border-width: 2px;
-    font-size: 15px;
-    line-height: 1.25;
+    font-size: clamp(11.5px, 3.6vw, 17px);
+    line-height: 1.35;
     text-align: center;
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .chest-label small {
     display: none;
@@ -342,8 +346,9 @@
   }
 }
 @media (max-width: 420px) {
-  .tools-open {
-    font-size: 0;
+  .tools .tools-open {
+    min-width: 44px;
     gap: 0;
+    font-size: 0;
   }
 }

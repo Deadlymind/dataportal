@@ -33,6 +33,7 @@
   gap: 3px;
   height: 22px;
   margin-top: 6px;
+  background: var(--drawer-shade);
 }
 .finished-bar i {
   flex: 0 1 0;
@@ -125,36 +126,25 @@
   clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
   overflow-wrap: anywhere;
 }
-.finished-file > :is(iframe, .finished-soon) {
-  display: block;
-  width: 100%;
+.finished-screen {
+  position: relative;
   height: min(820px, 88vh);
+  overflow: hidden;
   border: 10px solid var(--stone);
   background: var(--stone);
 }
-.finished-soon {
-  overflow: hidden;
-  color: var(--ink);
-}
-.finished-soon b {
+.finished-screen iframe {
+  position: absolute;
+  inset: 0;
   display: block;
-  margin: -10px -10px 24px;
-  padding: 26px 30px;
-  background: var(--drawer-lit);
-  color: var(--on-drawer);
-  font: 600 34px/1.1 var(--serif);
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--stone);
+  visibility: hidden;
 }
-.finished-soon ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 14px;
-  padding: 0 20px;
-}
-.finished-soon li {
-  min-height: 130px;
-  padding: 12px 14px;
-  background: var(--card);
-  font: 600 17px/1.25 var(--serif);
+.finished-screen[data-live] iframe {
+  visibility: visible;
 }
 @media (max-width: 1000px) {
   .finished {
@@ -169,7 +159,7 @@
   .finished-file {
     margin-inline: -8px;
   }
-  .finished-file > :is(iframe, .finished-soon) {
+  .finished-screen {
     height: 640px;
     border-width: 6px;
   }

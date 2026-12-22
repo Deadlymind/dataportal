@@ -70,8 +70,8 @@ export function Drawer({ name, place, total, rows, narrowed, open, words, museum
         <span className="holder">
           <span className="holder-name">{name}</span>
           <span className="holder-count">{narrowed && rows.length !== total ? `${rows.length} / ${total}` : total}</span>
+          <span className="pull" />
         </span>
-        <span className="pull" />
       </button>
     </li>
   );

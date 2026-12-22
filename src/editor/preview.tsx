@@ -146,13 +146,13 @@ export function Preview({ bench, lit, device, onDevice, whole, onWhole, screen }
           {name}
           <b>{address}</b>
         </p>
-        <div className="stage-sizes" role="group" aria-label={t("Width of the preview")}>
+        <fieldset className="stage-sizes" aria-label={t("Width of the preview")}>
           {devices.map(({ id, name: label, Icon }) => (
             <button key={id} type="button" aria-label={t(label)} title={t(label)} aria-pressed={device === id} onClick={() => onDevice(id)}>
               <Icon size={19} aria-hidden="true" />
             </button>
           ))}
-        </div>
+        </fieldset>
         <button type="button" className="stage-whole" aria-label={t("Preview site")} title={t("Preview site")} onClick={() => onWhole(true)}>
           <Maximize2 size={18} aria-hidden="true" />
         </button>
