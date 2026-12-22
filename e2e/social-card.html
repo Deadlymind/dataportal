@@ -68,14 +68,27 @@
     line-height: 1.42;
     letter-spacing: 0;
   }
+  [lang="ar"] .sc-text {
+    font-size: 68px;
+  }
   [lang="ur"] .sc-text {
-    font-size: 52px;
+    font-size: 60px;
     line-height: 1.6;
   }
   :is([lang="ja"], [lang="zh"], [lang="ko"]) .sc-text {
     font-size: 62px;
     line-height: 1.24;
     letter-spacing: 0;
+    word-break: auto-phrase;
+  }
+  [lang="ko"] .sc-text {
+    font-size: 70px;
+    word-break: keep-all;
+  }
+  /* Seven signs to a line, so that no word of two signs is parted. */
+  [lang="zh"] .sc-text {
+    font-size: 88px;
+    text-wrap: wrap;
   }
   .sc-picture {
     align-self: start;

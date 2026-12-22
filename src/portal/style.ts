@@ -375,9 +375,14 @@ const ledger = `
 @container portal (min-width:860px){.dp[data-look=ledger] :is(.head,.body){--side:28px}.dp[data-look=ledger] .body{gap:28px}.dp[data-look=ledger] .head .name{display:grid;gap:4px;grid-column:1}.dp[data-look=ledger] .site{grid-column:auto}}
 `;
 const looks: Record<Look, string> = { index, exhibition, ledger };
-/** Scripts with marks above and below their letters need more room between the lines, whatever the look. */
+/**
+ * Scripts with marks above and below their letters need more room between the lines, whatever the look.
+ * Korean lines end between words and Japanese headings between phrases, not in the middle of them.
+ */
 const tall = `
 .dp.dp:is([lang=ar],[lang=ur],[lang=hi],[lang=bn]) :is(h1,h2,h3,h4,legend,.title,.site){line-height:1.4;letter-spacing:0}
+.dp:lang(ko){word-break:keep-all}
+.dp:lang(ja) :is(h1,h2,h3,h4,legend){word-break:auto-phrase}
 `;
 
 /**
