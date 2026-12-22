@@ -279,7 +279,7 @@ const base = `
 .value{min-height:36px}
 .ends input{height:40px}
 .results{padding-top:0}
-.timeline>li{grid-template-columns:142px minmax(0,1fr);gap:24px}
+.timeline>li{grid-template-columns:164px minmax(0,1fr);gap:24px}
 .entry,.listed{padding:20px var(--side) 72px}
 .entry.pictured .sheet{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:36px;padding:30px 34px 34px}
 .listed .top{grid-template-columns:1fr auto;align-items:end}
@@ -405,7 +405,12 @@ const paper = `
 .dp.dp .set li a{min-height:0;padding:0;border:0}
 .dp.dp .results>:is(.cards,.gallery,.timeline,.frame,.pages){margin-top:11pt}
 .dp.dp .pages{display:block}
+.dp.dp :focus-visible{outline:0}
 .dp.dp[data-look=index] .tab{border:1px solid var(--line);border-bottom:0}
+.dp.dp[data-look=index] .cards:has(.tab){row-gap:14px;padding-top:0}
+.dp.dp[data-look=index] .card:has(.tab){border:0;padding:27px 1px 1px}
+.dp.dp[data-look=index] .card:has(.tab)::before{content:"";position:absolute;inset:26px 0 0;border:1px solid var(--line)}
+.dp.dp[data-look=index] .card .tab{top:0;bottom:auto;height:27px}
 .dp.dp :is(td[data-as=text] span,.card [data-as=text] dd){display:block;overflow:visible;-webkit-line-clamp:none}
 .dp.dp .frame{overflow:visible;border:0}
 .dp.dp table{font-size:9pt}

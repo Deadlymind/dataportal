@@ -200,6 +200,3 @@ export function thumbFor(file: string): string | undefined {
 }
 /** Every picture of the collection by file name, as if a folder had been dropped. */
 export const pictures = (): Record<string, string> => Object.fromEntries([...arts.keys()].map((file) => [file, pictureFor(file) ?? ""]));
-
-/** What a translator needs to see: every text of the collection. */
-export const sampleTexts = (): string[] => [...new Set([...Object.values(types), ...Object.values(states), ...Object.values(places).map(([place]) => place), ...Object.keys(inks), ...all.flatMap((entry) => [entry[0], entry[7]]), "Mended in spring. Still cross."])];

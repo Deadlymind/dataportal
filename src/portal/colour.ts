@@ -1,7 +1,6 @@
 // Colours that stay readable, whichever ones somebody picks.
 type Rgb = [number, number, number];
 
-export const isColour = (text: string): boolean => /^#[0-9a-f]{6}$/i.test(text);
 const read = (hex: string): Rgb => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as Rgb;
 const write = (parts: readonly number[]) => `#${parts.map((part) => Math.round(part).toString(16).padStart(2, "0")).join("")}`;
 

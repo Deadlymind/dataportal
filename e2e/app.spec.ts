@@ -614,6 +614,9 @@ test("on paper the page is black on white, complete and without buttons", async 
   await visitor.goto(`${pathToFileURL(file).href}#q=`);
   await expect(visitor.locator(".card")).toHaveCount(24);
   expect(await sheets("e2e/.shots/paper-cards.pdf"), "sixty cards, not only the page in view").toBeGreaterThan(5);
+  // A tab belongs to the box of its card. If it stood out, it would stay on the sheet before when the card moves on.
+  const loose = await visitor.locator(".card").evaluateAll((cards) => cards.filter((card) => (card.querySelector(".tab")?.getBoundingClientRect().top ?? 0) < card.getBoundingClientRect().top - 0.5).length);
+  expect(loose, "tabs outside their cards").toBe(0);
   await expect(visitor.locator(".card")).toHaveCount(24);
   await visitor.goto(`${pathToFileURL(file).href}#entry=professor-duck`);
   const [head, tab] = await Promise.all([visitor.locator(".head").boundingBox(), visitor.locator(".sheet .tab").boundingBox()]);
