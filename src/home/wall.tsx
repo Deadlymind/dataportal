@@ -117,7 +117,7 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
             ])}
           </select>
         </label>
-        <button type="button" className="asking-clear" aria-disabled={!narrowed} onClick={() => narrowed && ask({ ...portal.blank(), sort: query.sort })}>
+        <button type="button" className="asking-clear" title={narrowed ? undefined : t("No filter")} aria-disabled={!narrowed} onClick={() => narrowed && ask({ ...portal.blank(), sort: query.sort })}>
           Clear filters
         </button>
       </form>
@@ -141,7 +141,7 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
               </select>
             </label>
           ) : (
-            <button type="button" className="undo-cells" aria-disabled={!museum.changed} onClick={museum.restore}>
+            <button type="button" className="undo-cells" title={museum.changed ? undefined : t("Nothing to undo")} aria-disabled={!museum.changed} onClick={museum.restore}>
               Undo my changes
             </button>
           )}

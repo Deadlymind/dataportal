@@ -1,3 +1,4 @@
+import { KeyNames } from "@/site/key-names";
 import { pageMetadata } from "@/site/product";
 import { Trace } from "@/site/trace";
 import "@/site/pages.css";
@@ -5,13 +6,13 @@ import "@/site/pages.css";
 export const metadata = pageMetadata("/guide/", "How it works");
 
 const keys: { keys: string[]; does: string }[] = [
-  { keys: ["Ctrl", "O"], does: "Open a spreadsheet" },
-  { keys: ["Ctrl", "S"], does: "Download page" },
-  { keys: ["Ctrl", "Z"], does: "Undo" },
-  { keys: ["Ctrl", "Shift", "Z"], does: "Redo" },
-  { keys: ["Ctrl", "E"], does: "Page or table" },
+  { keys: ["mod+o"], does: "Open a spreadsheet" },
+  { keys: ["mod+s"], does: "Download page" },
+  { keys: ["mod+z"], does: "Undo" },
+  { keys: ["mod+shift+z"], does: "Redo" },
+  { keys: ["mod+e"], does: "Page or table" },
   { keys: ["/"], does: "Search the page" },
-  { keys: ["↑", "↓"], does: "Move a column, on its handle" },
+  { keys: ["up", "down"], does: "Move a column, on its handle" },
   { keys: ["?"], does: "All keys" },
 ];
 
@@ -72,8 +73,8 @@ export default function Guide() {
               <div key={does}>
                 <dt>{does}</dt>
                 <dd>
-                  {list.map((key) => (
-                    <kbd key={key}>{key}</kbd>
+                  {list.map((combination) => (
+                    <KeyNames key={combination} combination={combination} />
                   ))}
                 </dd>
               </div>

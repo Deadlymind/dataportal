@@ -105,7 +105,7 @@ export function Finished({ museum }: { museum: Museum }) {
               : t("The names in the column “{column}” are hidden. Try one of them, or a word that is on the cards, such as {word}.", { column: sheet.headers[columns.finder], word: open })}
           </p>
         </div>
-        <button type="button" className="btn main" disabled={!file} onClick={() => file && save(new Blob([file.html], { type: "text/html" }), name)}>
+        <button type="button" className="btn main" title={file ? undefined : t("Writing the page…")} disabled={!file} onClick={() => file && save(new Blob([file.html], { type: "text/html" }), name)}>
           <Download size={19} aria-hidden="true" />
           Download this file
         </button>

@@ -331,6 +331,19 @@ test("everything holds with longer words and from right to left", async ({ page,
   }
 });
 
+/* The guide */
+
+test("the guide names the keys as this device does", async ({ page }) => {
+  const problems = watch(page);
+  const saving = page.locator(".keys div", { hasText: "Download page" }).locator("kbd");
+  await page.goto("/guide/");
+  await expect(saving).toHaveText(["Ctrl", "S"]);
+  await page.addInitScript(() => Object.defineProperty(navigator, "platform", { get: () => "MacIntel" }));
+  await page.reload();
+  await expect(saving).toHaveText(["⌘", "S"]);
+  expect(problems).toEqual([]);
+});
+
 /* The editor */
 
 test("edits, undoes, saves and finds the draft again", async ({ page }) => {
@@ -350,6 +363,7 @@ test("edits, undoes, saves and finds the draft again", async ({ page }) => {
   await undo.press("Enter");
   await expect(portal(page).locator(".site")).toHaveText("Museum of Lost Umbrellas");
   await expect(undo).toBeDisabled();
+  await expect(undo).toHaveAccessibleDescription("Nothing to undo");
   await expect(undo).toBeFocused();
   await page.getByRole("button", { name: "Redo", exact: true }).press("Enter");
   await expect(portal(page).locator(".site")).toHaveText("Lost and dry");

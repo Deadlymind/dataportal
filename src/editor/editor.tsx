@@ -90,8 +90,8 @@ export function Editor() {
     { id: "page", name: t("Design"), note: t({ index: "Index cards", exhibition: "Exhibition", ledger: "Ledger" }[project.settings.look]), inside: () => <StyleDrawer bench={bench} /> },
     { id: "table", name: t("Data"), note: plural(page.data.rows.length, "{count} row", "{count} rows"), inside: () => <TableDrawer bench={bench} onOpen={intake.pick} onPaste={() => setPasting(true)} /> },
   ];
-  const tool = (label: string, run: () => void, can: boolean, icon: ReactNode) => (
-    <button type="button" aria-label={label} title={label} aria-disabled={!can} onClick={() => can && run()}>
+  const tool = (label: string, run: () => void, can: boolean, why: string, icon: ReactNode) => (
+    <button type="button" aria-label={label} title={can ? label : why} aria-disabled={!can} onClick={() => can && run()}>
       {icon}
     </button>
   );
@@ -120,8 +120,8 @@ export function Editor() {
           </button>
         </fieldset>
         <div className="tools-steps">
-          {tool(t("Undo"), bench.undo, bench.canUndo, <Undo2 size={20} aria-hidden="true" />)}
-          {tool(t("Redo"), bench.redo, bench.canRedo, <Redo2 size={20} aria-hidden="true" />)}
+          {tool(t("Undo"), bench.undo, bench.canUndo, t("Nothing to undo"), <Undo2 size={20} aria-hidden="true" />)}
+          {tool(t("Redo"), bench.redo, bench.canRedo, t("Nothing to redo"), <Redo2 size={20} aria-hidden="true" />)}
         </div>
       </div>
       {/* Not "disabled" while it works, like the two above: a button that is loses the focus, and whoever uses the keyboard starts from the top again. */}
