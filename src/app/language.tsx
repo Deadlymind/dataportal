@@ -145,7 +145,7 @@ const failure = {
     "Cerrar",
   ],
   de: [
-    "Die Sprache konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "Die Sprache konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "Schließen",
   ],
   it: [
