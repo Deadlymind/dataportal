@@ -166,6 +166,15 @@
   text-underline-offset: 4px;
 }
 
+@media (max-width: 1050px) {
+  .top .top-links a {
+    padding-inline: 10px;
+    font-size: 15.5px;
+  }
+  .top .top-links a::before {
+    inset-inline: 10px;
+  }
+}
 @media (max-width: 860px) {
   .top {
     min-height: 60px;

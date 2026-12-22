@@ -13,6 +13,11 @@ const scale = 2.72;
 const unit = 34 / 24;
 /** Room above the hook in each drawing. */
 const above = 8;
+/** The measuring staff hangs under the rail, which is as thick as this. Its marks stand 5 cm apart, and every fifth goes right across. */
+const thick = 9;
+const marks = Array.from({ length: 23 }, (_, at) => (at + 1) * 5)
+  .map((long) => `M46 ${Math.round(long * scale) - thick - 0.5}h${long % 25 ? -7 : -46}`)
+  .join("");
 
 export function Rack({ museum, onOpen }: { museum: Museum; onOpen: (row: number) => void }) {
   const { portal, sheet, columns, survey, query } = museum;
@@ -65,10 +70,14 @@ export function Rack({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
             ))}
           </ol>
         </section>
-        <div className="rail-scale" aria-hidden="true">
+        <div className="staff" aria-hidden="true">
+          <svg width="46" height={Math.round(118 * scale) - thick}>
+            <path d={marks} stroke="currentColor" />
+          </svg>
+          <span style={{ top: 11 * scale }}>cm</span>
           {[25, 50, 75, 100].map((long) => (
-            <span key={long} style={{ top: long * scale }}>
-              {long} cm
+            <span key={long} style={{ top: long * scale - thick }}>
+              {long}
             </span>
           ))}
         </div>

@@ -157,6 +157,7 @@ const base = `
 .dp dd a{position:relative;z-index:1;color:var(--accent);text-underline-offset:3px}
 
 .dp .cards{display:grid;gap:42px 22px;padding-top:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.cards:not(:has(.tab)){padding-top:0;row-gap:22px}
 .card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 41%;grid-template-rows:auto 1fr;align-content:start;background:var(--card);border:1px solid var(--line)}
 .card .tab,.sheet .tab{position:absolute;bottom:100%;inset-inline-start:14px;max-width:62%;padding:4px 12px 2px;background:var(--tab);color:var(--on-tab);font-size:14px;font-weight:600;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card:nth-child(3n+2) .tab{inset-inline-start:24%}
@@ -172,20 +173,20 @@ const base = `
 .card [data-as=text] dt{display:none}
 .card [data-as=text] dd{text-align:start;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .card .picture{grid-column:2;grid-row:1;width:calc(100% - 12px);aspect-ratio:1;margin:12px 0 0;object-fit:cover}
-.card .keep{grid-column:1/-1;margin:0 14px 4px;justify-self:start;align-self:end;font-size:15px}
-.card .picture~.keep{grid-column:2;grid-row:2;margin:0 0 4px;margin-inline-end:12px;justify-self:end}
+.card .keep{grid-column:1/-1;margin:0 0 4px;margin-inline-start:5px;justify-self:start;align-self:end;font-size:15px}
+.card .picture~.keep{grid-column:2;grid-row:2;margin:0 0 4px;margin-inline-end:6px;justify-self:end}
 .card:hover .title a{text-decoration:underline;text-underline-offset:3px}
 
 .gallery{display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(min(46%,190px),1fr))}
-.gallery li{position:relative;padding:10px 10px 6px;background:var(--card);border:1px solid var(--line)}
+.gallery li{position:relative;display:grid;grid-template-rows:auto 1fr;padding:10px 10px 6px;background:var(--card);border:1px solid var(--line)}
 .gallery .picture{display:block;width:100%;aspect-ratio:1;object-fit:cover}
-.gallery .words{display:grid;gap:3px;padding:12px 2px 4px}
+.gallery .words{display:grid;align-content:start;gap:3px;padding:12px 2px 4px}
 .gallery .title{font-size:18px}
 .gallery p{color:var(--muted);font-size:15px}
-.gallery .keep{font-size:15px}
+.gallery .keep{justify-self:start;margin-inline-start:-8px;font-size:15px}
 .gallery li:hover .title a,.timeline li:hover>.words .title a{text-decoration:underline;text-underline-offset:3px}
 
-.frame{overflow-x:auto;background:var(--card);border:1px solid var(--line)}
+.frame{--row:var(--card);overflow-x:auto;background:var(--row);border:1px solid var(--line)}
 .dp table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.35}
 .dp :is(th,td){padding:8px 14px;text-align:start;vertical-align:middle;border-bottom:1px solid var(--line);font-weight:400}
 .dp thead th{padding-block:0;border-bottom:2px solid var(--rule);white-space:nowrap}
@@ -198,12 +199,15 @@ const base = `
 .dp tbody tr{position:relative}
 .dp tbody tr:hover{background:var(--tint)}
 .dp tbody tr:last-child>*{border-bottom:0}
-.dp tbody th{min-width:200px;font-weight:600}
+.dp tbody th{min-width:180px;font-weight:600}
 .dp tbody th a{display:flex;align-items:center;gap:12px;min-height:36px;text-decoration:none}
 .dp tbody th a:hover span{text-decoration:underline;text-underline-offset:3px}
-.dp td[data-as=text]{min-width:260px}
+.dp td[data-as=text]{min-width:225px}
 .dp td[data-as=text] span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .dp td .keep span{display:none}
+.dp :is(thead td,td[data-as=keep]){position:sticky;inset-inline-end:0;padding-inline:5px;background:var(--row);box-shadow:inset 1px 0 var(--line)}
+.dp[dir=rtl] :is(thead td,td[data-as=keep]){box-shadow:inset -1px 0 var(--line)}
+.dp tr:hover td[data-as=keep]{background:var(--tint)}
 .thumb{width:40px;height:40px;flex:none;object-fit:cover}
 
 .timeline>li{display:grid;gap:12px;padding:20px 0 26px;border-top:2px solid var(--rule)}
@@ -334,15 +338,16 @@ const exhibition = `
 .dp[data-look=exhibition] .card dl div:not([data-as=text]):nth-child(n+3){display:none}
 .dp[data-look=exhibition] .card dt{display:none}
 .dp[data-look=exhibition] .card dd{margin:0;text-align:start;color:var(--muted)}
-.dp[data-look=exhibition] .card .keep{order:4;margin:0;align-self:start}
+.dp[data-look=exhibition] .card .keep{order:4;margin:0;margin-inline-start:-10px;align-self:start}
 .dp[data-look=exhibition] .gallery{gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(46%,220px),1fr))}
 .dp[data-look=exhibition] .gallery li{padding:0 0 8px;background:none;border:0}
 .dp[data-look=exhibition] .gallery .words{padding:10px 8px 0 0}
+.dp[data-look=exhibition] .gallery .keep{margin-inline-start:-10px}
 .dp[data-look=exhibition] .sheet{padding:0;background:none;border:0}
 .dp[data-look=exhibition] .sheet .title{border:0;padding:0;font-weight:500;font-size:clamp(34px,6.4cqi,76px)}
 .dp[data-look=exhibition] .sheet .tab{position:static;order:-1;max-width:none;justify-self:start;padding:0;background:none;color:var(--accent);font-size:17px}
 .dp[data-look=exhibition] .way{margin-bottom:22px}
-.dp[data-look=exhibition] .frame{background:none;border-width:0 0 1px}
+.dp[data-look=exhibition] .frame{--row:var(--ground);border-width:0 0 1px}
 .dp[data-look=exhibition] .steps a{border-width:1px 0 0;padding-inline:0}
 `;
 const ledger = `

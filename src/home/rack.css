@@ -1,5 +1,6 @@
 .rack {
   --head: 62px;
+  --staff: var(--side);
   padding: 88px 0 72px;
   overflow-x: clip;
 }
@@ -22,6 +23,7 @@
 }
 .rail {
   overflow-x: auto;
+  scroll-padding-inline: calc(var(--staff) + 60px) 20px;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--brass) transparent;
@@ -35,7 +37,7 @@
   width: max-content;
   min-width: 100%;
   padding-block: 0 26px;
-  padding-inline: calc(var(--side) + 54px) var(--side);
+  padding-inline: calc(var(--staff) + 62px) var(--side);
   /* The top of the rail is zero. A line stands at every 25 cm. */
   background: repeating-linear-gradient(transparent 0 calc(25 * var(--cm) - 1px), var(--line) 0 calc(25 * var(--cm))) 0 var(--head) / 100% calc(100 * var(--cm)) no-repeat;
 }
@@ -94,23 +96,35 @@
 .rail ul > li[data-near][data-off] svg {
   opacity: 0.7;
 }
-.rail-scale {
+/* Black and navy ones would be lost against the dark wall. */
+.dark .rail button svg {
+  stroke: color-mix(in srgb, var(--ink) 40%, transparent);
+  stroke-width: 0.6;
+}
+/* The measuring staff. Whatever is pushed past it hangs behind it. */
+.staff {
   position: absolute;
   z-index: 1;
-  top: var(--head);
-  inset-inline-start: 0;
-}
-.rail-scale span {
-  position: absolute;
-  inset-inline-start: 0;
-  padding-block: 1px;
-  padding-inline: var(--side) 10px;
-  background: var(--stone);
+  top: calc(var(--head) + 9px);
+  inset-inline-start: var(--staff);
+  width: 46px;
+  background: var(--card);
   color: var(--muted);
-  font-size: 15px;
-  line-height: 1.2;
-  white-space: nowrap;
-  translate: 0 -50%;
+  pointer-events: none;
+}
+.staff svg {
+  display: block;
+}
+[dir="rtl"] .staff svg {
+  transform: scaleX(-1);
+}
+.staff span {
+  position: absolute;
+  inset-inline-start: 6px;
+  padding-bottom: 4px;
+  color: var(--ink);
+  font: 600 15px/1 var(--serif);
+  translate: 0 -100%;
 }
 .rack-label {
   display: grid;
@@ -129,6 +143,7 @@
 }
 @media (max-width: 760px) {
   .rack {
+    --staff: 0px;
     padding-block: 64px 48px;
   }
   .rack-words {

@@ -208,7 +208,7 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
       const named = columns[portal.title];
       return html`<div class="frame" tabindex="0" role="group" aria-label="${labels.table}"><table><thead><tr>${named ? head(named, named.name) : html`<th scope="col">${labels.results}</th>`}${shown.map((column) => head(column, column.name))}${options.shortlist ? html`<td></td>` : null}</tr></thead><tbody>${list.map(
         (row) =>
-          html`<tr data-key="${row}"><th scope="row"><a href="${to({ entry: row })}" data-go data-row="${row}">${portal.picture >= 0 ? picture(row, "thumb") : null}<span>${marked(titleOf(row), words)}${fresh(row)}</span></a></th>${shown.map((column) => html`<td data-as="${kindOf(column)}"><span>${values(column, row, false)}</span></td>`)}${options.shortlist ? html`<td>${keep(row)}</td>` : null}</tr>`,
+          html`<tr data-key="${row}"><th scope="row"><a href="${to({ entry: row })}" data-go data-row="${row}">${portal.picture >= 0 ? picture(row, "thumb") : null}<span>${marked(titleOf(row), words)}${fresh(row)}</span></a></th>${shown.map((column) => html`<td data-as="${kindOf(column)}"><span>${values(column, row, false)}</span></td>`)}${options.shortlist ? html`<td data-as="keep">${keep(row)}</td>` : null}</tr>`,
       )}</tbody></table></div>`;
     };
     const timeline = (list: readonly number[]) =>

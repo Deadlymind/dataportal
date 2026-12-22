@@ -212,6 +212,30 @@
     font-size: 17px;
     padding: 7px 24px 5px;
   }
+  /* The arrow stands beside the small word, so that the name has the whole width. */
+  .leaf {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-content: start;
+    gap: 2px 5px;
+  }
+  .leaf:last-child {
+    grid-template-columns: 1fr auto;
+  }
+  .leaf svg {
+    grid-row: 1;
+    width: 20px;
+  }
+  .leaf:last-child svg {
+    grid-column: 2;
+  }
+  .leaf span {
+    display: contents;
+  }
+  .leaf strong {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
   .desk-address {
     flex-direction: column;
   }

@@ -70,7 +70,9 @@ export function Home() {
           </div>
         </div>
         <button type="button" className="waiting" onClick={intake.pick}>
-          <span className="waiting-card">Put your table in here</span>
+          <span className="waiting-card">
+            <span>Put your table in here</span>
+          </span>
           <span className="waiting-front">
             <span className="holder">
               <span className="holder-name">Reserved</span>

@@ -1,7 +1,7 @@
 "use client";
 // The card that was pulled, turned over: the page every entry gets.
 import { ChevronLeft, ChevronRight, Link2 } from "lucide-react";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { Fragment, type RefObject, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { copy } from "@/kit";
 import { fileName } from "@/kit/save";
@@ -85,7 +85,14 @@ export function Desk({ museum, card }: { museum: Museum; card: RefObject<HTMLEle
         <div className="desk-address">
           <p data-user-content="">
             {fileName(t("Museum of Lost Umbrellas"), "html")}
-            <b>{address}</b>
+            <b>
+              {address.split(/(?<=&)|(?=#)/).map((part) => (
+                <Fragment key={part}>
+                  <wbr />
+                  {part}
+                </Fragment>
+              ))}
+            </b>
           </p>
           <button type="button" onClick={() => void copy(`${location.origin}${location.pathname}${address}`, t("Copied the link to this card"))}>
             <Link2 size={18} aria-hidden="true" />

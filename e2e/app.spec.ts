@@ -221,7 +221,7 @@ test("everything holds with longer words and from right to left", async ({ page,
       }), page.locator(".asking-tab").evaluate((one) => one.getBoundingClientRect().top)]);
       expect(tab - words, `air above the search in ${lang} at ${size.width}`).toBeGreaterThan(16);
       // All labels in the cabinet are of one height.
-      const heights = await page.locator(".holder").evaluateAll((all) => [...new Set(all.map((one) => Math.round(one.getBoundingClientRect().height)))]);
+      const heights = await page.locator(".cabinet .holder").evaluateAll((all) => [...new Set(all.map((one) => Math.round(one.getBoundingClientRect().height)))]);
       expect(heights, `labels in ${lang} at ${size.width}`).toHaveLength(1);
       await shoot(page, `home-${lang}${name}`);
     }
