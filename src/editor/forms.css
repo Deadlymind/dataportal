@@ -75,6 +75,9 @@
 .row:empty {
   display: none;
 }
+.row .btn {
+  flex: 1 1 auto;
+}
 .form .btn {
   min-height: 44px;
   padding: 7px 14px;

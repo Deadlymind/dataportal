@@ -1,6 +1,7 @@
 // How the finished page looks. Sizes follow the width of the page itself
 // (container queries), so the preview in the editor is true to every device.
 import { inkOn, mix, readable } from "./colour";
+import { stacks } from "./faces";
 import type { Look, PageOptions } from "./types";
 
 type Ground = { ground: string; card: string; ink: string; muted: string; line: string };
@@ -47,11 +48,9 @@ function shades({ look, accent, tab }: PageOptions, dark: boolean): string {
 }
 
 /** The colours for both themes, and the letters. */
-export const colours = (options: PageOptions): string => {
+export const colours = (options: PageOptions, lang: string): string => {
   const dark = shades(options, true);
-  // Inside the app the letters come from the app itself.
-  const serif = `${options.letters ? 'var(--font-slab,"Montagu Slab"),' : ""}Rockwell,"Roboto Slab","Bookman Old Style",Georgia,serif`;
-  const sans = `${options.letters ? 'var(--font-canada,"Radio Canada Big"),' : ""}"Segoe UI",system-ui,-apple-system,sans-serif`;
+  const { serif, sans } = stacks(lang, options.letters);
   return `.dp{--serif:${serif};--sans:${sans};color-scheme:light;${shades(options, false)}}.dp[data-scheme=dark]{color-scheme:dark;${dark}}@media (prefers-color-scheme:dark){.dp[data-scheme=auto]{color-scheme:dark;${dark}}}`;
 };
 
@@ -110,11 +109,13 @@ const base = `
 .value input{appearance:none;display:grid;place-content:center;width:20px;height:20px;border:2px solid var(--muted);background:var(--card);cursor:pointer}
 .value input:checked{border-color:var(--accent);background:var(--accent)}
 .value input:checked::before{content:"";width:12px;height:12px;background:var(--on-accent);clip-path:polygon(14% 47%,0 61%,40% 100%,100% 22%,86% 8%,39% 71%)}
-.scale{direction:ltr;padding:4px 9px 0}
+.scale{--way:to right;padding:4px 9px 0}
+.dp[dir=rtl] .scale{--way:to left}
+.dp[dir=rtl] .scale svg{transform:scaleX(-1)}
 .scale svg{display:block;width:100%;height:44px;fill:var(--accent)}
 .scale .off{fill:var(--line)}
 .track{position:relative;height:30px;margin-inline:-9px}
-.track::before{content:"";position:absolute;inset:0 9px auto;height:4px;background:linear-gradient(to right,var(--line) calc(var(--a)*1%),var(--accent) 0 calc(var(--b)*1%),var(--line) 0)}
+.track::before{content:"";position:absolute;inset:0 9px auto;height:4px;background:linear-gradient(var(--way),var(--line) calc(var(--a)*1%),var(--accent) 0 calc(var(--b)*1%),var(--line) 0)}
 .track input{appearance:none;position:absolute;inset:-9px 0 auto;width:100%;height:24px;background:none;pointer-events:none}
 .track input::-webkit-slider-thumb{appearance:none;width:18px;height:24px;border:2px solid var(--accent);border-radius:2px;background:var(--card);pointer-events:auto;cursor:ew-resize}
 .track input::-moz-range-thumb{box-sizing:border-box;width:18px;height:24px;border:2px solid var(--accent);border-radius:2px;background:var(--card);pointer-events:auto;cursor:ew-resize}
@@ -165,7 +166,7 @@ const base = `
 .card .title{font-size:19px;padding-bottom:7px;border-bottom:2px solid var(--rule)}
 .card dl{font-size:15px;line-height:1.35}
 .card dl div{display:flex;gap:10px;padding:5px 0 4px;border-bottom:1px solid var(--line)}
-.card dt{flex:none;max-width:56%}
+.card dt{flex:none;align-self:start;max-width:56%}
 .card dd{margin-inline-start:auto;text-align:end;min-width:0}
 .card [data-as=text]{display:block;border:0}
 .card [data-as=text] dt{display:none}
@@ -233,7 +234,7 @@ const base = `
 .sheet .title{font-size:clamp(30px,5cqi,56px);line-height:1.06;letter-spacing:-.012em;padding-bottom:14px;border-bottom:3px solid var(--rule)}
 .dp [data-focus]:focus-visible{outline:0}
 .sheet dl div{display:grid;grid-template-columns:minmax(96px,30%) minmax(0,1fr);gap:4px 18px;padding:11px 0 9px;border-bottom:1px solid var(--line);font-size:17px}
-.sheet [data-as=text] dd{white-space:pre-line;text-wrap:pretty}
+.sheet :is([data-as=text],[data-as=short]) dd{white-space:pre-line;text-wrap:pretty}
 .does{display:flex;flex-wrap:wrap;gap:10px}
 .does .keep{border:1px solid var(--accent);padding:8px 16px;background:var(--card);color:var(--accent)}
 .steps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
@@ -377,6 +378,10 @@ const ledger = `
 @container portal (min-width:860px){.dp[data-look=ledger] :is(.head,.body){--side:28px}.dp[data-look=ledger] .body{gap:28px}.dp[data-look=ledger] .head .name{display:grid;gap:4px;grid-column:1}.dp[data-look=ledger] .site{grid-column:auto}}
 `;
 const looks: Record<Look, string> = { index, exhibition, ledger };
+/** Scripts with marks above and below their letters need more room between the lines, whatever the look. */
+const tall = `
+.dp.dp:is([lang=ar],[lang=ur],[lang=hi],[lang=bn]) :is(h1,h2,h3,h4,legend,.title,.site){line-height:1.4;letter-spacing:0}
+`;
 
 /** The style sheet of the finished page, without what this look does not need. */
-export const sheetFor = (look: Look): string => (base + looks[look]).replace(/\n+/g, "");
+export const sheetFor = (look: Look): string => (base + looks[look] + tall).replace(/\n+/g, "");

@@ -5,13 +5,13 @@
 }
 .desk-words {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   align-items: end;
   gap: 18px 56px;
   margin-bottom: 26px;
 }
 .desk-words h2 {
-  font-size: clamp(32px, 4.4vw, 60px);
+  font-size: clamp(32px, 4.2vw, 60px);
 }
 .desk-words p {
   max-width: 52ch;

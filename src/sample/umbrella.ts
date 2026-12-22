@@ -299,7 +299,7 @@ export function hanging(art: Art, long: number): string {
   const half = wide / 2;
   const colour = art.kind === "dome" ? "#d5e4e6" : art.a;
   const second = art.pattern === "plain" ? tone(colour, -0.2) : art.b;
-  const handle = art.kind === "folding" || art.kind === "storm" ? line(`M0 -1c-6 5-6 11 0 13c6-2 6-8 0-13`, second, 1.6) + line(`M0 13V${round(neck)}`, "#1d2529", 5) : line(`M-9 5v-2a4.5 4.5 0 0 1 9 0V${round(neck)}`, art.kind === "child" ? art.b : art.kind === "cane" ? art.b : wood, 3.6);
+  const handle = art.kind === "folding" || art.kind === "storm" ? line(`M0 -1c-6 5-6 11 0 13c6-2 6-8 0-13`, second, 1.6) + line(`M0 13V${round(neck)}`, "#1d2529", 5) : line(`M-9 9v-6a4.5 4.5 0 0 1 9 0V${round(neck)}`, art.kind === "child" ? art.b : art.kind === "cane" ? art.b : wood, 3.6);
   const fold = (from: number, to: number, fill: string) => `<path d="M${round(from)} ${round(neck)}L${round((from + to) / 2)} ${round(neck - 5)}L${round(to)} ${round(neck)}Q${round(to * 0.8)} ${round(neck + (long - neck) * 0.6)} 0 ${round(long)}Q${round(from * 0.8)} ${round(neck + (long - neck) * 0.6)} ${round(from)} ${round(neck)}Z" fill="${fill}"/>`;
   return `${handle}${fold(-half, half, colour)}${fold(-half, -half / 3, tone(colour, 0.16))}${fold(half / 3, half, second)}${line(`M0 ${round(long - 2)}v5`, "#8a6420", 2)}`;
 }

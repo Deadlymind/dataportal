@@ -22,13 +22,13 @@ export function pictureKey(name: string): string {
   } catch {}
   return (text.split(/[\\/]/).at(-1) ?? "").trim().toLowerCase().normalize("NFC");
 }
-/** Finds the picture for a cell, also when the cell leaves out the ending. */
+/** Finds the file that a cell names, also when the cell leaves out the ending. */
 export function finder(album: Album): (cell: string) => string | undefined {
   const bare = new Map<string, string>();
   for (const key of Object.keys(album)) if (!bare.has(key.replace(ending, ""))) bare.set(key.replace(ending, ""), key);
   return (cell) => {
     const key = pictureKey(cell);
-    return (album[key] ?? album[bare.get(key.replace(ending, "")) ?? ""])?.data;
+    return Object.hasOwn(album, key) ? key : bare.get(key.replace(ending, ""));
   };
 }
 

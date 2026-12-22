@@ -40,7 +40,7 @@ export async function finish(page: PortalPage, letters = ""): Promise<Finished> 
   const away = data.rows.some((row) => /^http/i.test(row[portal.picture] ?? ""));
   // The page itself forbids what it promises not to do. Only pictures that stay on the web are let through.
   const policy = `default-src 'none';script-src ${await fingerprint(code)};style-src 'unsafe-inline';font-src data:;img-src data:${away ? " https: http:" : ""};base-uri 'none';form-action 'none'`;
-  const style = `body{margin:0}#portal{min-height:100vh}${colours(options)}${sheetFor(options.look)}`;
+  const style = `body{margin:0}#portal{min-height:100vh}${colours(options, data.lang)}${sheetFor(options.look)}`;
   const html = `<!doctype html>
 <html lang="${data.lang}" dir="${data.rtl ? "rtl" : "ltr"}">
 <head>

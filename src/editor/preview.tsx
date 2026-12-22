@@ -65,8 +65,8 @@ export function Preview({ bench, lit, device, onDevice, whole, onWhole, screen }
     sheet.className = "dp";
     root.append(style, glow, sheet);
     place.append(host);
-    const { options } = now.current.shown;
-    style.textContent = colours(options) + sheetFor(options.look);
+    const { data, options } = now.current.shown;
+    style.textContent = colours(options, data.lang) + sheetFor(options.look);
     // Letters typed into the page are no shortcuts of the editor.
     host.addEventListener("keydown", (event) => {
       if (isWriting(event.composedPath()[0]) && !event.ctrlKey && !event.metaKey) event.stopPropagation();
@@ -116,7 +116,7 @@ export function Preview({ bench, lit, device, onDevice, whole, onWhole, screen }
 
   useEffect(() => {
     if (!live.current) return;
-    live.current.style.textContent = colours(shown.options) + sheetFor(shown.options.look);
+    live.current.style.textContent = colours(shown.options, shown.data.lang) + sheetFor(shown.options.look);
     live.current.mounted.update(shown);
   }, [shown]);
   useEffect(() => {

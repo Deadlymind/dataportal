@@ -110,12 +110,12 @@ html:has(.bench-top):has(.k-sheet[open]) {
 [dir="rtl"] .chest {
   padding: 6px 6px 6px 0;
 }
-.chest section {
+.chest > section {
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
-.chest section[data-open] {
+.chest > section[data-open] {
   flex: 1;
 }
 .chest h2 {
@@ -268,7 +268,7 @@ html:has(.bench-top):has(.k-sheet[open]) {
     gap: 3px;
     padding: 3px 3px 3px 0;
   }
-  .chest section {
+  .chest > section {
     display: contents;
   }
   .chest h2 {

@@ -24,21 +24,23 @@ export function useMuseum() {
   const portal = useMemo(() => createPortal(built.data), [built]);
   const [query, setQuery] = useState<Query>(() => ({ ...portal.blank(), words: opening(lang) }));
   const [chosen, setChosen] = useState(() => rowNamed("Professor Duck"));
-  const touched = useRef(false);
+  /** Who asked for what is shown: nobody yet, a shared address, or the visitor. */
+  const [asked, setAsked] = useState<"nobody" | "address" | "visitor">("nobody");
 
-  // A shared address wins over the demonstration.
+  // A shared address wins over the demonstration. It speaks the language of the
+  // one who sent it, so it is read again as soon as that language has arrived.
   useEffect(() => {
     const read = () => {
       if (!location.hash.includes("=")) return;
       const next = portal.parse(location.hash);
-      touched.current = true;
+      setAsked("address");
       setQuery({ ...next, entry: -1 });
       if (next.entry >= 0) setChosen(next.entry);
     };
-    if (!touched.current) read();
+    if (asked !== "visitor") read();
     window.addEventListener("popstate", read);
     return () => window.removeEventListener("popstate", read);
-  }, [portal]);
+  }, [asked, portal]);
 
   // Another language brings another table: words and values of the old one mean nothing in it.
   const spoken = useRef(lang);
@@ -46,27 +48,33 @@ export function useMuseum() {
     if (spoken.current === lang) return;
     spoken.current = lang;
     setEdited(null);
+    if (asked === "address") return;
     setQuery({ ...portal.blank(), words: opening(lang) });
-  }, [lang, portal]);
+    if (asked === "nobody") return;
+    setAsked("nobody");
+    history.replaceState(history.state, "", location.pathname + location.search);
+  }, [asked, lang, portal]);
 
   const survey = useMemo(() => portal.survey(query), [portal, query]);
-  const ask = useCallback(
-    (next: Query) => {
-      touched.current = true;
-      setQuery(next);
-    },
-    [],
-  );
+  const ask = useCallback((next: Query) => {
+    setAsked("visitor");
+    setQuery(next);
+  }, []);
+  /** Takes another card. From then on the address does not decide any more which one it is. */
+  const choose = useCallback((row: number) => {
+    setAsked((now) => (now === "address" ? "visitor" : now));
+    setChosen(row);
+  }, []);
   // The address of this page is the address of the view, as it will be in the finished file.
   useEffect(() => {
-    if (!touched.current) return;
+    if (asked !== "visitor") return;
     const timer = setTimeout(() => {
       try {
         history.replaceState(history.state, "", portal.address(query) || location.pathname + location.search);
       } catch {}
     }, 400);
     return () => clearTimeout(timer);
-  }, [portal, query]);
+  }, [asked, portal, query]);
 
   const write = useCallback(
     (row: number, column: number, text: string) => {
@@ -79,6 +87,6 @@ export function useMuseum() {
   );
   const restore = useCallback(() => setEdited(null), []);
 
-  return { lang, sheet, changed: edited !== null, original, built, portal, query, ask, survey, chosen, choose: setChosen, write, restore, columns: at };
+  return { lang, sheet, changed: edited !== null, original, built, portal, query, asked, ask, survey, chosen, choose, write, restore, columns: at };
 }
 export type Museum = ReturnType<typeof useMuseum>;

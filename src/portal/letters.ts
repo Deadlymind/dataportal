@@ -1,5 +1,7 @@
 // Puts the letters of this site into the finished page, so that it looks the
 // same on every device. Only the alphabets that the page needs come along.
+import { facesFor } from "./faces";
+
 const files = new Map<string, Promise<string>>();
 
 function base64(bytes: Uint8Array): string {
@@ -35,35 +37,46 @@ function* faces(list: CSSRuleList): Generator<CSSFontFaceRule> {
   }
 }
 
-/** The style rules with the letters inside, for a page with this text. */
-export async function lettersFor(text: string): Promise<string> {
+/** Every face of a family that the style sheets of the app know. */
+function* facesOf(family: string): Generator<CSSFontFaceRule> {
+  for (const sheet of document.styleSheets) {
+    let list: CSSRuleList;
+    try {
+      list = sheet.cssRules;
+    } catch {
+      continue; // A style sheet from elsewhere cannot be read.
+    }
+    for (const face of faces(list)) if (face.style.getPropertyValue("font-family").replace(/["']/g, "").trim() === family && face.style.getPropertyValue("font-style") !== "italic") yield face;
+  }
+}
+
+/** The style rules with the letters inside, for a page with this text in this language. */
+export async function lettersFor(text: string, lang: string): Promise<string> {
   const used = new Set<number>();
   for (const sign of text) used.add(sign.codePointAt(0) ?? 0);
   const page = getComputedStyle(document.documentElement);
-  const rules: Promise<string>[] = [];
-  for (const [variable, name] of [
-    ["--font-slab", "Montagu Slab"],
-    ["--font-canada", "Radio Canada Big"],
-  ]) {
-    const family = /^\s*["']?([^"',]+)/.exec(page.getPropertyValue(variable))?.[1].trim();
-    if (!family) continue;
-    for (const sheet of document.styleSheets) {
-      let list: CSSRuleList;
-      try {
-        list = sheet.cssRules;
-      } catch {
-        continue; // A style sheet from elsewhere cannot be read.
-      }
-      for (const { style, parentStyleSheet } of faces(list)) {
-        if (style.getPropertyValue("font-family").replace(/["']/g, "").trim() !== family || style.getPropertyValue("font-style") === "italic") continue;
+  const rules = new Map<string, Promise<string>>();
+  for (const stack of Object.values(facesFor(lang))) {
+    // A letter comes from the first typeface that has it. The next one only has to bring what is left.
+    const left = new Set(used);
+    for (const { name, variable } of stack) {
+      const family = variable ? /^\s*["']?([^"',]+)/.exec(page.getPropertyValue(variable))?.[1].trim() : name;
+      if (!family) continue;
+      const brought = new Set<number>();
+      for (const { style, parentStyleSheet } of facesOf(family)) {
         const scope = style.getPropertyValue("unicode-range");
-        if (scope && !ranges(scope).some(([from, to]) => [...used].some((sign) => sign >= from && sign <= to))) continue;
+        const spans = ranges(scope);
+        const own = [...left].filter((sign) => !spans.length || spans.some(([from, to]) => sign >= from && sign <= to));
         const address = /url\(["']?([^"')]+)/.exec(style.getPropertyValue("src"))?.[1];
-        if (!address) continue;
+        if (!own.length || !address) continue;
+        for (const sign of own) brought.add(sign);
         const weight = style.getPropertyValue("font-weight") || "400";
-        rules.push(load(new URL(address, parentStyleSheet?.href ?? document.baseURI).href).then((data) => `@font-face{font-family:"${name}";font-style:normal;font-weight:${weight};font-display:swap;src:url(${data}) format("woff2")${scope ? `;unicode-range:${scope}` : ""}}`));
+        const { href } = new URL(address, parentStyleSheet?.href ?? document.baseURI);
+        const rule = (data: string) => `@font-face{font-family:"${name}";font-style:normal;font-weight:${weight};font-display:swap;src:url(${data}) format("woff2")${scope ? `;unicode-range:${scope}` : ""}}`;
+        rules.set(`${name} ${href}`, load(href).then(rule));
       }
+      for (const sign of brought) left.delete(sign);
     }
   }
-  return (await Promise.all(rules)).join("");
+  return (await Promise.all(rules.values())).join("");
 }

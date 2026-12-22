@@ -59,14 +59,25 @@ export function Home() {
       <Finished museum={museum} />
       <Rack museum={museum} onOpen={pull} />
       <section className="closing">
-        <h2>Now your own table</h2>
-        <p>CSV, TSV, Excel and ODS files up to 8 MB, or cells pasted from anywhere. The first row holds the headings.</p>
         <div>
-          {open}
-          <a className="btn" href="/editor/">
-            Start with the umbrellas
-          </a>
+          <h2>Now your own table</h2>
+          <p>CSV, TSV, Excel and ODS files up to 8 MB, or cells pasted from anywhere. The first row holds the headings.</p>
+          <div className="closing-do">
+            {open}
+            <a className="btn" href="/editor/">
+              Start with the umbrellas
+            </a>
+          </div>
         </div>
+        <button type="button" className="waiting" onClick={intake.pick}>
+          <span className="waiting-card">Put your table in here</span>
+          <span className="waiting-front">
+            <span className="holder">
+              <span className="holder-name">Reserved</span>
+              <span className="pull" />
+            </span>
+          </span>
+        </button>
       </section>
     </>
   );

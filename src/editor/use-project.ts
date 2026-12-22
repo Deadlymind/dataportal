@@ -5,7 +5,7 @@ import { takeOver, takeOverFile } from "@/handover";
 import { plural, rtl, t } from "@/i18n";
 import { fileName, readKey, removeKey, save, toast, useDraft, useHistory, writeKey } from "@/kit";
 import { buildPage } from "@/portal/build";
-import { carry, type Comparison, compare } from "@/portal/compare";
+import { type Comparison, compare } from "@/portal/compare";
 import { titleFrom } from "@/portal/detect";
 import { pageLabels } from "@/portal/labels";
 import { openTable, tableFiles } from "@/portal/open";
@@ -15,7 +15,7 @@ import { DataError, toCsv } from "@/portal/table";
 import type { Settings, Sheet } from "@/portal/types";
 import { nextMuseum } from "@/sample/museum";
 import { useLocale } from "@/use-locale";
-import { likeness, openedProject, type Project, pictureOf, sampleProject, withPictures } from "./project";
+import { likeness, openedProject, type Project, pictureOf, sampleProject, withPictures, withVersion } from "./project";
 
 type Kept = { project: Project; file: File | null };
 /** A table that was opened while another one was there, waiting for a decision. */
@@ -150,7 +150,7 @@ export function useProject() {
     const { sheet, comparison, name } = pending;
     file.current = pending.file;
     const { origin } = pending.project;
-    set({ ...project, sheet, settings: carry(project.settings, comparison), fresh: comparison.added, origin: { ...origin, kind: project.origin.kind === "sample" ? "sample" : origin.kind, name } });
+    set(withVersion(project, sheet, comparison, { ...origin, kind: project.origin.kind === "sample" ? "sample" : origin.kind, name }, lang));
     setPending(null);
     toast.success(t("The new version is in. Your settings stayed."), { action: { label: t("Undo"), onClick: undo } });
   };
@@ -266,7 +266,7 @@ export function useProject() {
   const write = useCallback(async () => {
     const [{ finish }, { lettersFor }] = await Promise.all([import("@/portal/generate"), import("@/portal/letters")]);
     const { data, labels, options } = page;
-    const letters = options.letters ? await lettersFor(JSON.stringify([data.rows, data.columns.map(({ name }) => name), labels, options.title, options.summary])) : "";
+    const letters = options.letters ? await lettersFor(JSON.stringify([data.rows, data.columns.map(({ name }) => name), labels, options.title, options.summary]), data.lang) : "";
     return finish(page, letters);
   }, [page]);
   // How heavy the file is right now. It is written for this, so the number is the true one.

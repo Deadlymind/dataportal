@@ -27,7 +27,7 @@
   display: inline-flex;
   align-items: center;
   gap: 11px;
-  font: 600 23px/1 var(--serif);
+  font: 600 23px/1 var(--face-slab), var(--serif);
   letter-spacing: -0.01em;
   text-decoration: none;
   color: var(--ink);

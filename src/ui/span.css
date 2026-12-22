@@ -1,6 +1,16 @@
 .span-scale {
-  direction: ltr;
+  --way: to right;
   padding-inline: 9px;
+}
+/* In Arabic and Urdu the scale starts on the right. */
+[dir="rtl"] .span-scale {
+  --way: to left;
+}
+[dir="rtl"] .span-scale svg {
+  transform: scaleX(-1);
+}
+[dir="rtl"] .span-track input {
+  direction: rtl;
 }
 .span-scale svg {
   display: block;
@@ -24,7 +34,7 @@
   position: absolute;
   inset: 0 9px auto;
   height: 4px;
-  background: linear-gradient(to right, var(--line) calc(var(--a) * 1%), var(--tab) 0 calc(var(--b) * 1%), var(--line) 0);
+  background: linear-gradient(var(--way), var(--line) calc(var(--a) * 1%), var(--tab) 0 calc(var(--b) * 1%), var(--line) 0);
 }
 .span-track input {
   appearance: none;
@@ -83,6 +93,10 @@
   font-size: 15px;
   color: var(--muted);
 }
+.span-ends span {
+  flex: none;
+  white-space: nowrap;
+}
 .span-ends input {
   width: 100%;
   min-width: 0;
@@ -93,6 +107,13 @@
   background: none;
   color: var(--ink);
   font-size: 17px;
+  appearance: textfield;
+}
+.span-ends input::-webkit-inner-spin-button {
+  appearance: none;
+}
+[dir="rtl"] .span-ends input {
+  text-align: right;
 }
 .span-ends input:focus {
   border-color: var(--tab);

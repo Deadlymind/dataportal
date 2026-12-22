@@ -62,6 +62,7 @@ test("the wall of drawers finds, filters and changes with its table", async ({ p
   const search = page.getByRole("textbox", { name: "Search all fields" });
   await search.fill("rain");
   await expect(page.locator(".cave mark").first()).toHaveText(/rain/i);
+  await settle(page, 400);
   await shoot(page, "home-search-rain");
   await search.fill("");
   await page.locator(".asking-tabs button", { hasText: "Holes" }).click();
@@ -73,6 +74,16 @@ test("the wall of drawers finds, filters and changes with its table", async ({ p
   await expect.poll(() => decodeURIComponent(page.url())).toContain("condition=");
   await shoot(page, "home-filters");
   await page.getByRole("button", { name: "Clear filters" }).click();
+
+  // Sorting opens all drawers. The longest umbrella stands in front, and its length on the card.
+  const sort = page.locator(".asking-sort select");
+  await sort.selectOption({ label: "Length, descending" });
+  await expect(page.locator(".drawer[data-open]")).toHaveCount(8);
+  await expect(page.locator(".drawer", { hasText: "Storm umbrella" }).locator(".cave a").first()).toContainText("112 cm");
+  await settle(page, 500);
+  await shoot(page, "home-sorted");
+  await sort.selectOption("");
+  await expect(page.locator(".drawer[data-open]")).toHaveCount(0);
 
   // The same collection as cells. A changed cell is a changed card.
   await search.fill("frog");
@@ -172,7 +183,28 @@ test("the layout holds between the usual sizes", async ({ page }) => {
   }
 });
 
-test("the first screen holds with longer words and from right to left", async ({ page }) => {
+test("a shared view of the home page opens in the language it was sent in", async ({ page }) => {
+  await speak(page, "de");
+  await page.goto(`/?lang=de#farbe=Durchsichtig&zustand=${encodeURIComponent("Löcher")}`);
+  await expect(page.locator('.asking-tabs button[aria-pressed="true"]')).toContainText("Löcher");
+  await expect(page.locator(".tally strong")).toHaveText("1");
+  expect(decodeURIComponent(page.url())).toContain("zustand=Löcher");
+});
+
+test("the empty drawer at the end takes a table", async ({ page }) => {
+  await page.goto("/");
+  await settle(page);
+  await page.locator(".closing").evaluate((one) => one.scrollIntoView({ behavior: "instant", block: "end" }));
+  await settle(page, 300);
+  await shoot(page, "home-closing");
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Put your table in here" }).click()]);
+  await chooser.setFiles(boats);
+  await page.waitForURL("**/editor/");
+  await expect(portal(page).locator(".site")).toHaveText("Harbour boats");
+});
+
+test("everything holds with longer words and from right to left", async ({ page, context }) => {
+  test.setTimeout(150_000);
   for (const lang of longWords) {
     await speak(page, lang);
     for (const [name, size] of [["", sizes.desktop], ["-laptop", { width: 1280, height: 720 }], ["-phone", sizes.phone]] as const) {
@@ -194,10 +226,41 @@ test("the first screen holds with longer words and from right to left", async ({
       await shoot(page, `home-${lang}${name}`);
     }
   }
-  await page.setViewportSize(sizes.desktop);
-  await page.goto("/editor/?lang=ar");
-  await settle(page, 800);
-  await shoot(page, "editor-ar");
+  // The editor, and the page that comes out of it with the letters of its own language.
+  const letters = { de: "Montagu Slab", ru: "Bitter", ar: "Loadout Script" };
+  for (const lang of longWords) {
+    await page.setViewportSize(sizes.desktop);
+    await page.goto(`/editor/?lang=${lang}`);
+    await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
+    await settle(page, 800);
+    await page.locator(".strip-name").nth(2).click();
+    await shoot(page, `editor-${lang}`);
+    await page.locator(".chest-face").nth(1).click();
+    await settle(page, 300);
+    await shoot(page, `editor-${lang}-page`);
+    expect(await overflow(page), `editor in ${lang}`).toEqual([]);
+    const [saved] = await Promise.all([page.waitForEvent("download"), page.locator(".export").click()]);
+    const { html, file } = await keep(saved);
+    expect(html).toContain(`@font-face{font-family:"${letters[lang]}"`);
+    const visitor = await context.newPage();
+    const problems = watch(visitor);
+    for (const [name, size] of [["", sizes.desktop], ["-phone", sizes.phone]] as const) {
+      await visitor.setViewportSize(size);
+      await visitor.goto(pathToFileURL(file).href);
+      await settle(visitor);
+      expect(await overflow(visitor), `finished page in ${lang} at ${size.width}`).toEqual([]);
+      await shoot(visitor, `page-${lang}${name}`);
+    }
+    expect(problems).toEqual([]);
+    await visitor.close();
+    await page.setViewportSize(sizes.phone);
+    await page.reload();
+    await settle(page, 600);
+    await page.locator(".chest-face").first().click();
+    await settle(page, 300);
+    await shoot(page, `editor-${lang}-phone`);
+    expect(await overflow(page), `editor in ${lang} on a phone`).toEqual([]);
+  }
 });
 
 /* The editor */
@@ -227,6 +290,10 @@ test("edits, undoes, saves and finds the draft again", async ({ page }) => {
   expect(html).toContain("<title>Lost and dry</title>");
   expect(html).toContain('data-look="ledger"');
   expect(html).not.toContain("Casimir Pell");
+  // Its typefaces are inside, and only those that this page needs.
+  expect(html).toContain('@font-face{font-family:"Montagu Slab"');
+  expect(html).toContain('@font-face{font-family:"Radio Canada Big"');
+  expect(html).not.toContain('@font-face{font-family:"Bitter"');
   await expect(page.locator(".k-toast", { hasText: "Saved Lost and dry.html" })).toBeVisible();
   await settle(page, 400);
   await shoot(page, "editor-saved");
@@ -333,6 +400,7 @@ test("opens a table, takes cells, pictures and the next version", async ({ page 
   await expect(portal(page).locator(".title", { hasText: "Pelican" })).toBeVisible();
   await expect(portal(page).locator(".new")).toHaveCount(1);
   await expect(portal(page).locator(".title", { hasText: "Old Pretender" })).toHaveCount(0);
+  await expect(portal(page).locator(".card img.picture")).toHaveCount(2);
 
   // Only some rows go out.
   await page.getByLabel("Publish rows").selectOption({ label: "Choose by Type" });

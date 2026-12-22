@@ -26,8 +26,10 @@ export function VersionsDialog({ bench }: { bench: Bench }) {
   const body = () => {
     if (!pending) return null;
     const { comparison, sheet, name } = pending;
-    const { added, changed, gone, same, columns, key, newColumns, lostColumns } = comparison;
+    const { added, changed, gone, same, columns, key, newColumns } = comparison;
     const old = project.sheet;
+    // A column that only names the pictures added here is made again.
+    const lostColumns = comparison.lostColumns.filter((column) => old.rows.some((row) => row[column] && !Object.hasOwn(project.album, row[column])));
     const now = headingsOf(sheet);
     const main = project.settings.slots.find(({ role }) => role === "title")?.source ?? 0;
     const mainNow = Math.max(0, columns.indexOf(main));

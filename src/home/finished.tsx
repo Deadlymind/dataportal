@@ -18,7 +18,7 @@ function useFile({ built }: Museum) {
     let active = true;
     const write = async () => {
       const [{ finish }, { lettersFor }] = await Promise.all([import("@/portal/generate"), import("@/portal/letters")]);
-      const letters = await lettersFor(JSON.stringify([built.data.rows, built.labels, built.options.title, built.options.summary])).catch(() => "");
+      const letters = await lettersFor(JSON.stringify([built.data.rows, built.labels, built.options.title, built.options.summary]), built.data.lang).catch(() => "");
       const done = await finish(built, letters);
       if (active) setFile(done);
     };
@@ -62,7 +62,7 @@ export function Finished({ museum }: { museum: Museum }) {
   const name = fileName(built.options.title, "html");
   const parts = [
     ["pictures", t("60 pictures")],
-    ["letters", t("Two typefaces")],
+    ["letters", t("Typefaces")],
     ["program", t("Search, filters and layouts")],
     ["data", t("The table")],
   ] as const;

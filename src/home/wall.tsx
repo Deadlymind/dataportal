@@ -18,7 +18,7 @@ type Door = "drawers" | "cells";
 const slots = 8;
 
 export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number) => void }) {
-  const { portal, query, ask, survey, columns } = museum;
+  const { portal, built, query, ask, survey, columns } = museum;
   const wall = useRef<HTMLDivElement>(null);
   const [door, setDoor] = useState<Door>("drawers");
   const [moving, setMoving] = useState(false);
@@ -96,7 +96,21 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
             <Span portal={portal} extent={year} bins={survey.bins[year.column.key]} range={query.ranges[year.column.key]} onRange={(low, high) => ask(portal.limit(query, year.column.key, low, high))} from={t("From")} to={t("To")} />
           </fieldset>
         ) : null}
-        <button type="button" className="asking-clear" disabled={!narrowed} onClick={() => ask(portal.blank())}>
+        <label className="asking-sort" data-user-content="">
+          <span>{built.labels.sort}</span>
+          <select value={query.sort} onChange={(event) => ask({ ...query, sort: event.target.value })}>
+            <option value="">{built.labels.original}</option>
+            {portal.columns.filter(({ role, long }) => role !== "picture" && !long).flatMap(({ key, name }) => [
+              <option key={key} value={key}>
+                {built.labels.ascending.replace("{name}", name)}
+              </option>,
+              <option key={`-${key}`} value={`-${key}`}>
+                {built.labels.descending.replace("{name}", name)}
+              </option>,
+            ])}
+          </select>
+        </label>
+        <button type="button" className="asking-clear" disabled={!narrowed} onClick={() => ask({ ...portal.blank(), sort: query.sort })}>
           Clear filters
         </button>
       </form>
@@ -141,17 +155,16 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
               {Array.from({ length: slots }, (_, place) => {
                 const value = drawers.values[place];
                 if (!value) return <li key={`empty-${place}`} className="drawer blank" aria-hidden="true" />;
-                const all = portal.ordered("").filter((row) => drawers.of[row].includes(place));
                 const found = survey.rows.filter((row) => drawers.of[row].includes(place));
-                const open = byHand[value.text] ?? (narrowed && found.length > 0);
+                // Whoever sorts wants to see the order, so sorting opens the drawers too.
+                const open = byHand[value.text] ?? ((narrowed || query.sort !== "") && found.length > 0);
                 return (
                   <Drawer
                     key={value.text}
                     name={value.text}
                     place={place}
-                    total={all.length}
-                    rows={narrowed ? found : all}
-                    narrowed={narrowed}
+                    total={value.total}
+                    rows={found}
                     open={open}
                     words={words}
                     museum={museum}
@@ -167,7 +180,7 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
           )}
         </div>
         <div className="sill">
-          <p>{door === "drawers" ? t("Search, open a drawer, pull a card. This is the page your visitors get.") : t("The table behind it. Change a cell and its card changes too.")}</p>
+          <p>{door === "drawers" ? t("Search, open a drawer, pull a card. The page you save has the same search, filters and sorting.") : t("The table behind it. Change a cell and its card changes too.")}</p>
           <button type="button" className="btn" onClick={toEditor}>
             Open this collection in the editor
           </button>

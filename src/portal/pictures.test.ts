@@ -5,10 +5,11 @@ import { finder, pictureKey } from "./pictures";
 it("finds pictures by name, however the table writes it", () => {
   expect(pictureKey("Images\\Moss%20House.JPG?v=2")).toBe("moss house.jpg");
   const find = finder({ "moss house.jpg": { name: "Moss House.jpg", data: "one", width: 1, height: 1 }, "pine.png": { name: "pine.png", data: "two", width: 1, height: 1 } });
-  expect(find("photos/Moss House.jpg")).toBe("one");
-  expect(find("Moss House")).toBe("one");
-  expect(find("https://example.com/a/PINE.PNG")).toBe("two");
+  expect(find("photos/Moss House.jpg")).toBe("moss house.jpg");
+  expect(find("Moss House")).toBe("moss house.jpg");
+  expect(find("https://example.com/a/PINE.PNG")).toBe("pine.png");
   expect(find("100%.png")).toBeUndefined();
+  expect(find("constructor")).toBeUndefined();
 });
 
 it("reads the alphabets of a font", () => {

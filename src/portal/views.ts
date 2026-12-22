@@ -57,6 +57,9 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
 
   const titleOf = (row: number) => rows[row][portal.title] || labels.untitled.replace("{number}", String(row + 1));
   const cell = (column: PortalColumn, row: number) => rows[row][columns.indexOf(column)];
+  /** How a value is set: a text that runs on is a paragraph, a few words stand beside their heading. */
+  const kinds = columns.map(({ long, role }, at) => (long || (role === "text" && rows.some((row) => row[at].length > 32)) ? "text" : role === "text" ? "short" : role));
+  const kindOf = (column: PortalColumn) => kinds[columns.indexOf(column)];
   const pictureOf = (row: number): string => {
     const value = portal.picture < 0 ? "" : rows[row][portal.picture];
     if (/^#\d+$/.test(value)) return data.pictures[Number(value.slice(1))] ?? "";
@@ -117,7 +120,7 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
     };
     const fields = (row: number, list: readonly PortalColumn[], links: boolean) => {
       const filled = list.filter((column) => cell(column, row));
-      return filled.length ? html`<dl>${filled.map((column) => html`<div data-as="${column.long ? "text" : column.role}"><dt data-c="${column.source ?? ""}">${column.name}</dt><dd>${values(column, row, links)}</dd></div>`)}</dl>` : null;
+      return filled.length ? html`<dl>${filled.map((column) => html`<div data-as="${kindOf(column)}"><dt data-c="${column.source ?? ""}">${column.name}</dt><dd>${values(column, row, links)}</dd></div>`)}</dl>` : null;
     };
 
     /* Filters */
@@ -205,7 +208,7 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
       const named = columns[portal.title];
       return html`<div class="frame" tabindex="0" role="group" aria-label="${labels.table}"><table><thead><tr>${named ? head(named, named.name) : html`<th scope="col">${labels.results}</th>`}${shown.map((column) => head(column, column.name))}${options.shortlist ? html`<td></td>` : null}</tr></thead><tbody>${list.map(
         (row) =>
-          html`<tr data-key="${row}"><th scope="row"><a href="${to({ entry: row })}" data-go data-row="${row}">${portal.picture >= 0 ? picture(row, "thumb") : null}<span>${marked(titleOf(row), words)}${fresh(row)}</span></a></th>${shown.map((column) => html`<td data-as="${column.long ? "text" : column.role}"><span>${values(column, row, false)}</span></td>`)}${options.shortlist ? html`<td>${keep(row)}</td>` : null}</tr>`,
+          html`<tr data-key="${row}"><th scope="row"><a href="${to({ entry: row })}" data-go data-row="${row}">${portal.picture >= 0 ? picture(row, "thumb") : null}<span>${marked(titleOf(row), words)}${fresh(row)}</span></a></th>${shown.map((column) => html`<td data-as="${kindOf(column)}"><span>${values(column, row, false)}</span></td>`)}${options.shortlist ? html`<td>${keep(row)}</td>` : null}</tr>`,
       )}</tbody></table></div>`;
     };
     const timeline = (list: readonly number[]) =>

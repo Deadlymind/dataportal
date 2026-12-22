@@ -12,7 +12,7 @@ function draw({ data, labels, options }: PortalPage): string {
   const portal = createPortal(data);
   const views = createViews(portal, labels, { ...options, pageSize: 6 }, 2);
   const page = views.page({ query: portal.blank(), kept: [], open: false, more: [] });
-  return `<style>${colours(options)}${sheetFor(options.look)}</style><div class="dp" lang="${data.lang}" dir="${data.rtl ? "rtl" : "ltr"}" data-look="${options.look}" data-scheme="${options.scheme}">${page}</div>`;
+  return `<style>${colours(options, data.lang)}${sheetFor(options.look)}</style><div class="dp" lang="${data.lang}" dir="${data.rtl ? "rtl" : "ltr"}" data-look="${options.look}" data-scheme="${options.scheme}">${page}</div>`;
 }
 
 export function Still({ page }: { page: PortalPage }) {

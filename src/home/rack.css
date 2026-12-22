@@ -1,26 +1,26 @@
 .rack {
-  --cm: 2.7px;
   --head: 62px;
-  position: relative;
   padding: 88px 0 72px;
   overflow-x: clip;
 }
 .rack-words {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   align-items: end;
   gap: 18px 56px;
   padding: 0 var(--side) 44px;
 }
 .rack h2 {
-  font-size: clamp(32px, 4.4vw, 60px);
+  font-size: clamp(32px, 4.2vw, 60px);
 }
 .rack-words p {
   max-width: 52ch;
   font-size: 19px;
 }
-.rail {
+.rail-box {
   position: relative;
+}
+.rail {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
@@ -34,8 +34,10 @@
   display: flex;
   width: max-content;
   min-width: 100%;
-  padding: 0 var(--side) 26px calc(var(--side) + 54px);
-  background: repeating-linear-gradient(transparent 0 calc(25 * var(--cm) - 1px), var(--line) 0 calc(25 * var(--cm))) 0 calc(var(--head) + 11px) / 100% calc(100 * var(--cm) + 1px) no-repeat;
+  padding-block: 0 26px;
+  padding-inline: calc(var(--side) + 54px) var(--side);
+  /* The top of the rail is zero. A line stands at every 25 cm. */
+  background: repeating-linear-gradient(transparent 0 calc(25 * var(--cm) - 1px), var(--line) 0 calc(25 * var(--cm))) 0 var(--head) / 100% calc(100 * var(--cm)) no-repeat;
 }
 /* The rail itself */
 .rail > ol::before {
@@ -64,19 +66,21 @@
   display: flex;
   height: calc(118 * var(--cm));
 }
+/* The hooks reach over the rail. Whatever is longer comes further down. */
 .rail button {
-  display: block;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
   width: 40px;
   height: 100%;
-  padding: 0 3px;
+  padding: 0;
   border: 0;
   background: none;
-  transform-origin: 50% 4px;
 }
 .rail button svg {
-  display: block;
+  margin-top: calc(-1 * var(--above));
   transition: transform 0.18s;
-  transform-origin: 50% 8px;
+  transform-origin: 40% var(--above);
 }
 .rail button:focus-visible {
   outline-offset: -2px;
@@ -93,14 +97,14 @@
 .rail-scale {
   position: absolute;
   z-index: 1;
+  top: var(--head);
   inset-inline-start: 0;
-  height: 0;
-  margin-top: calc(-1 * (118 * var(--cm) + 26px - 11px) - 10px);
 }
 .rail-scale span {
   position: absolute;
   inset-inline-start: 0;
-  padding: 1px 10px 1px var(--side);
+  padding-block: 1px;
+  padding-inline: var(--side) 10px;
   background: var(--stone);
   color: var(--muted);
   font-size: 15px;
@@ -125,7 +129,6 @@
 }
 @media (max-width: 760px) {
   .rack {
-    --cm: 2.7px;
     padding-block: 64px 48px;
   }
   .rack-words {

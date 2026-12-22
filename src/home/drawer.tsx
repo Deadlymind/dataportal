@@ -11,7 +11,6 @@ type Props = {
   total: number;
   /** The entries that stand up, in order. */
   rows: readonly number[];
-  narrowed: boolean;
   open: boolean;
   words: readonly string[];
   museum: Museum;
@@ -20,16 +19,31 @@ type Props = {
   nameOf: (row: number) => string | undefined;
 };
 
+/** The line of a text in which something was found, beginning so close before it that it can be seen in a narrow place. */
+function around(text: string, [from, to]: readonly [number, number]): string {
+  if (to <= 14) return text;
+  const word = text.slice(0, from).trimEnd().lastIndexOf(" ") + 1;
+  const start = Math.max(word, from - 10);
+  return start > 0 ? `…${text.slice(start)}` : text;
+}
+
 /** One drawer: its front slides down, and the cards in it can be read by their upper edge. */
-export function Drawer({ name, place, total, rows, narrowed, open, words, museum, onToggle, onOpen, nameOf }: Props) {
-  const { portal, sheet, columns, chosen } = museum;
+export function Drawer({ name, place, total, rows, open, words, museum, onToggle, onOpen, nameOf }: Props) {
+  const { portal, sheet, columns, chosen, query } = museum;
   const rest = total - rows.length;
-  /** The cell that explains why this card came up, or where the thing was found. */
-  const reason = (row: number) => {
-    const hit = words.length
-      ? portal.columns.findIndex((column, at) => column.role !== "title" && column.role !== "picture" && portal.find(portal.rows[row][at], words).length > 0)
-      : -1;
-    return hit >= 0 ? portal.rows[row][hit] : sheet.rows[row][columns.found];
+  // The year is on every card anyway. Any other column they are sorted by has to be shown.
+  const sorted = portal.columns.findIndex(({ key, source }) => key === query.sort.replace(/^-/, "") && source !== columns.name && source !== columns.year);
+  /** Why this card stands where it stands: the cell with the searched word, the one it is sorted by, or where the thing was found. */
+  const reason = (row: number): string => {
+    const cells = portal.rows[row];
+    const hit = words.length ? portal.columns.findIndex(({ role }, at) => role !== "title" && role !== "picture" && portal.find(cells[at], words).length > 0) : -1;
+    if (hit < 0) return sorted < 0 ? sheet.rows[row][columns.found] : cells[sorted];
+    const { split } = portal.columns[hit];
+    if (!split) return around(cells[hit], portal.find(cells[hit], words)[0]);
+    // Of several values the one that was meant comes first.
+    const values = cells[hit].split(split).map((value) => value.trim());
+    const meant = (value: string) => Number(portal.find(value, words).length > 0);
+    return values.sort((a, b) => meant(b) - meant(a)).join(`${split} `);
   };
   return (
     <li className="drawer" data-open={open || undefined} style={{ "--place": place } as CSSProperties}>
@@ -69,7 +83,7 @@ export function Drawer({ name, place, total, rows, narrowed, open, words, museum
         <span className="face-panel" />
         <span className="holder">
           <span className="holder-name">{name}</span>
-          <span className="holder-count">{narrowed && rows.length !== total ? `${rows.length} / ${total}` : total}</span>
+          <span className="holder-count">{rows.length !== total ? `${rows.length} / ${total}` : total}</span>
           <span className="pull" />
         </span>
       </button>
