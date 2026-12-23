@@ -1,6 +1,6 @@
 // What people do here, from the first search on the home page to the finished
 // file, which is opened and used like a visitor would.
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -189,7 +189,8 @@ test("the layout holds between the usual sizes", async ({ page }) => {
 
 test("a shared view of the home page opens in the language it was sent in", async ({ page }) => {
   await speak(page, "de");
-  await page.goto(`/?lang=de#farbe=Durchsichtig&zustand=${encodeURIComponent("Löcher")}`);
+  const said = JSON.parse(readFileSync("public/locales/de.json", "utf8")) as Record<string, string>;
+  await page.goto(`/?lang=de#farbe=${encodeURIComponent(said.Transparent)}&zustand=${encodeURIComponent("Löcher")}`);
   await expect(page.locator('.asking-tabs button[aria-pressed="true"]')).toContainText("Löcher");
   await expect(page.locator(".tally strong")).toHaveText("1");
   expect(decodeURIComponent(page.url())).toContain("zustand=Löcher");
