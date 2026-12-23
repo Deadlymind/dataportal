@@ -14,6 +14,15 @@ import { useLocale } from "@/use-locale";
 /** What stands in the search field when the page opens. It is a colour of the table, so it is found in every language. */
 const opening = (lang: string) => t("Yellow").toLocaleLowerCase(lang);
 
+/** The address of a view of this page. This site has two designs, and only this one has the wall, so the address asks for it. */
+export function addressOf(view: string): string {
+  const { pathname, searchParams } = new URL(location.href);
+  searchParams.delete("look");
+  if (view) searchParams.set("look", "new");
+  const search = searchParams.toString();
+  return `${pathname}${search ? `?${search}` : ""}${view}`;
+}
+
 export function useMuseum() {
   const lang = useLocale();
   // biome-ignore lint/correctness/useExhaustiveDependencies: the texts of the sample follow the language
@@ -36,6 +45,8 @@ export function useMuseum() {
       setAsked("address");
       setQuery({ ...next, entry: -1 });
       if (next.entry >= 0) setChosen(next.entry);
+      // Whoever copies the address now passes on this design as well.
+      history.replaceState(history.state, "", addressOf(location.hash));
     };
     if (asked !== "visitor") read();
     window.addEventListener("popstate", read);
@@ -52,7 +63,7 @@ export function useMuseum() {
     setQuery({ ...portal.blank(), words: opening(lang) });
     if (asked === "nobody") return;
     setAsked("nobody");
-    history.replaceState(history.state, "", location.pathname + location.search);
+    history.replaceState(history.state, "", addressOf(""));
   }, [asked, lang, portal]);
 
   const survey = useMemo(() => portal.survey(query), [portal, query]);
@@ -70,7 +81,7 @@ export function useMuseum() {
     if (asked !== "visitor") return;
     const timer = setTimeout(() => {
       try {
-        history.replaceState(history.state, "", portal.address(query) || location.pathname + location.search);
+        history.replaceState(history.state, "", addressOf(portal.address(query)));
       } catch {}
     }, 400);
     return () => clearTimeout(timer);

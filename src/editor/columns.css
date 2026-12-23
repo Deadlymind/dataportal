@@ -96,15 +96,20 @@
   color: var(--muted);
   font-size: 14px;
 }
-.strip-name svg {
+.strip-name > svg {
   position: absolute;
   top: calc(50% - 9px);
   inset-inline-end: 6px;
   color: var(--muted);
   transition: rotate 0.15s;
 }
-.strip[data-open] .strip-name svg {
+.strip[data-open] .strip-name > svg {
   rotate: 180deg;
+}
+.strip-name small svg {
+  margin-inline-end: 5px;
+  color: var(--bad);
+  vertical-align: -2px;
 }
 .strip[data-lit] {
   background: color-mix(in srgb, var(--mark) 55%, var(--card));
@@ -194,6 +199,12 @@
   padding: 0 8px;
   border: 1px solid var(--muted);
   background: var(--card);
+}
+.options .doubt {
+  margin-top: 8px;
+  padding-inline-start: 10px;
+  border-inline-start: 4px solid var(--bad);
+  overflow-wrap: anywhere;
 }
 @media (pointer: coarse) {
   .grip {

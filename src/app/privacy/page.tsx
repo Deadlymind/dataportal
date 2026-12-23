@@ -1,3 +1,4 @@
+import { DesignNote } from "@/design/DesignSwitch";
 import { KeptHere } from "@/site/kept-here";
 import { pageMetadata } from "@/site/product";
 import "@/site/pages.css";
@@ -12,7 +13,8 @@ export default function Privacy() {
         <h2>Files stay on your device</h2>
         <div>
           <p>Your files are processed in this tab.</p>
-          <p>There is no account, no upload, no cookie and no counting of visitors. The web server only sees that this site was opened.</p>
+          <p>There is no account, no upload and no counting of visitors. The web server only sees that this site was opened.</p>
+          <DesignNote />
         </div>
       </section>
       <section className="chapter">
@@ -26,6 +28,7 @@ export default function Privacy() {
         <h2>The page you download</h2>
         <div>
           <p>It loads nothing, sends nothing and says so in a rule that browsers enforce. A visitor’s shortlist stays in the visitor’s browser.</p>
+          <p>Your pictures are written anew for it, without the notes that a camera leaves in them, such as the place and the time.</p>
           <p>There is one exception, and you decide about it: pictures that you leave at their web address are fetched from there, and that site sees who looks at them.</p>
         </div>
       </section>

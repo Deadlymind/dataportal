@@ -12,23 +12,23 @@ A spreadsheet goes in, a catalogue comes out: one HTML file that anyone can sear
 - Four layouts: cards, a table, a gallery and a timeline.
 - A page of its own for every entry, with the previous and next one of the same search.
 - The view is kept in the address, so a search can be sent to somebody else.
-- A shortlist for visitors that survives a reload, prints, and copies as text or as a link.
-- Printing puts everything that was found on paper, black on white and without buttons.
+- A shortlist for visitors that survives a reload, prints, and copies as text or, on the web, as a link.
+- Printing puts what was found on paper, up to 1,000 entries, black on white and without buttons.
 - Three looks, your own two colours, light and dark, right to left where the language asks for it.
 - Pictures, typefaces, data and program are all in the one file. A rule in the page itself forbids it to load anything else.
 
 ## The editor
 
 - Opens CSV, TSV, Excel and ODS files with their worksheets, or cells pasted from anywhere.
-- Finds the headings below the title of a report, reads numbers, units, dates and lists the way people write them, and suggests what each column should do. Drag a column behind another guide card to change its job. Columns that look private start out hidden, and hidden columns are left out of the file.
-- Takes pictures from a folder, from file names in the table, by the name of the entry, or from the web, and makes them smaller first.
+- Finds the headings below the title of a report, reads numbers, units, dates and lists the way people write them, and suggests what each column should do. Where a number can be meant in two ways, it asks. Drag a column behind another guide card to change its job. Columns that look private start out hidden, and hidden columns are left out of the file, as are rows and columns that are hidden in a workbook.
+- Takes pictures from a folder, from file names in the table, by the name of the entry, or from the web, makes them smaller first and leaves out the notes a camera writes into them.
 - Shows the finished page live, in three widths, and the table behind it with cells to edit.
-- Compares the next version of a table with the open one: new, changed, gone. Settings stay.
+- Compares the next version of a table with the open one: new, changed, gone. Settings stay, also for columns with a new heading, and no row goes out that you have not decided about.
 - Undo and redo for everything, keyboard shortcuts, and a draft that is there again next time.
 
 ## Privacy
 
-Files are read, changed and written in the browser. There is no account, no analytics and no upload. The draft stays in the storage of the browser and can be cleared on the privacy page. One exception is yours to decide: pictures that you leave at their web address are loaded from there.
+Files are read, changed and written in the browser. There is no account, no analytics and no upload. A cookie remembers which of the two designs of this site you chose, and nothing else. The draft stays in the storage of the browser and can be cleared on the privacy page. One exception is yours to decide: pictures that you leave at their web address are loaded from there.
 
 ## How it is built
 

@@ -284,6 +284,19 @@
   color: var(--muted);
   font-weight: 400;
 }
+/* New since the last version, and nobody has decided about it */
+.ticks li[data-new] {
+  background: color-mix(in srgb, var(--mark) 55%, var(--card));
+}
+.ticks em {
+  margin-inline-start: 9px;
+  padding: 1px 7px;
+  background: var(--tab);
+  color: var(--on-tab);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+}
 .ticks input {
   appearance: none;
   display: grid;
@@ -316,6 +329,11 @@
   overflow-y: auto;
   padding-inline: 10px;
   border: 1px solid var(--line);
+}
+.undecided {
+  padding: 10px 14px 6px;
+  border-inline-start: 4px solid var(--tab);
+  background: var(--stone);
 }
 .form details {
   border: 1px solid var(--line);

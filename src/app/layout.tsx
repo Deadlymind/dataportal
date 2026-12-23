@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { fontClasses } from "@/fonts";
+import { DesignArrives } from "@/design/arrive";
 import { Arrive } from "@/kit/Arrive";
 import { card, product } from "@/site/product";
 import { Shell } from "@/site/shell";
@@ -25,6 +26,9 @@ export const viewport: Viewport = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={fontClasses} suppressHydrationWarning>
+      <head>
+        <DesignArrives here="new" />
+      </head>
       <body>
         <Arrive />
         <Shell>{children}</Shell>

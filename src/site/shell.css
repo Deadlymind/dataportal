@@ -32,6 +32,11 @@
   text-decoration: none;
   color: var(--ink);
 }
+/* Whatever the shared rules say about long words in a header: a name is not one. */
+.top .brand {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+}
 .brand img {
   display: block;
   border-radius: 7px;
@@ -188,6 +193,10 @@
   .top-menu {
     display: grid;
   }
+  /* On a phone it stands in the menu. */
+  .top-tools .ld-design {
+    display: none;
+  }
 }
 @media (max-width: 400px) {
   .top {
@@ -202,6 +211,19 @@
   }
   .top .tool {
     width: 40px;
+  }
+}
+@media (max-width: 350px) {
+  .brand {
+    font-size: 17px;
+    gap: 7px;
+  }
+  .brand img {
+    width: 30px;
+    height: 30px;
+  }
+  .top .tool {
+    width: 36px;
   }
 }
 @media print {

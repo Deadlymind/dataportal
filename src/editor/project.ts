@@ -5,9 +5,9 @@ import { slug, webAddress } from "../portal/build";
 import { type Comparison, carry } from "../portal/compare";
 import { defaults, place, suggest } from "../portal/detect";
 import type { Opened } from "../portal/open.shared";
-import { type Album, finder, type PictureSize } from "../portal/pictures";
+import { type Album, finder, folderOf, joined, nameIn, type PictureSize } from "../portal/pictures";
 import { headingsOf } from "../portal/table";
-import type { Settings, Sheet } from "../portal/types";
+import { type Settings, type Sheet, type View, views } from "../portal/types";
 import { pictureName } from "../portal/values";
 import { museum, pictureFor } from "../sample/museum";
 import { sampleSettings, sampleTitle } from "../sample/settings";
@@ -72,17 +72,23 @@ export function likeness(one: Sheet, two: Sheet): number {
   return two.headers.filter((heading) => known.has(heading.toLowerCase())).length / Math.max(one.headers.length, two.headers.length);
 }
 
+type Known = NonNullable<Sheet["days"]>;
+/** What a workbook told about its days and numbers has to stay beside the right rows. */
+function knownWith(sheet: Sheet, edit: (values: (number | null)[], column: number) => (number | null)[]): Pick<Sheet, "days" | "amounts"> {
+  const all = (known: Known): Known => Object.fromEntries(Object.entries(known).map(([column, values]) => [column, edit(values, Number(column))]));
+  return { ...(sheet.days ? { days: all(sheet.days) } : {}), ...(sheet.amounts ? { amounts: all(sheet.amounts) } : {}) };
+}
+
 export function setCell(project: Project, row: number, column: number, text: string): Project {
   const { sheet } = project;
   if (sheet.rows[row]?.[column] === text) return project;
   const rows = sheet.rows.map((cells, at) => (at === row ? cells.map((cell, place) => (place === column ? text : cell)) : cells));
-  const days = sheet.days?.[column];
-  // A changed date is read again from what was written.
-  return { ...project, sheet: { ...sheet, rows, ...(days ? { days: { ...sheet.days, [column]: days.map((day, at) => (at === row ? null : day)) } } : {}) } };
+  // A changed date or number is read again from what was written.
+  return { ...project, sheet: { ...sheet, rows, ...knownWith(sheet, (values, own) => (own === column ? values.map((value, at) => (at === row ? null : value)) : values)) } };
 }
 export const addRow = (project: Project): Project => {
   const { sheet } = project;
-  return { ...project, sheet: { ...sheet, rows: [...sheet.rows, sheet.headers.map(() => "")], ...(sheet.days ? { days: Object.fromEntries(Object.entries(sheet.days).map(([column, days]) => [column, [...days, null]])) } : {}) } };
+  return { ...project, sheet: { ...sheet, rows: [...sheet.rows, sheet.headers.map(() => "")], ...knownWith(sheet, (values) => [...values, null]) } };
 };
 export function dropRow(project: Project, row: number): Project {
   const { sheet, fresh } = project;
@@ -90,7 +96,7 @@ export function dropRow(project: Project, row: number): Project {
   const without = <T>(list: readonly T[]) => list.filter((_, at) => at !== row);
   return {
     ...project,
-    sheet: { ...sheet, rows: without(sheet.rows), ...(sheet.days ? { days: Object.fromEntries(Object.entries(sheet.days).map(([column, days]) => [column, without(days)])) } : {}) },
+    sheet: { ...sheet, rows: without(sheet.rows), ...knownWith(sheet, without) },
     fresh: fresh.flatMap((one) => (one === row ? [] : [one > row ? one - 1 : one])),
   };
 }
@@ -98,9 +104,15 @@ export function dropRow(project: Project, row: number): Project {
 /** Puts the next version of the table in the place of this one. Settings and pictures stay. */
 export function withVersion(project: Project, sheet: Sheet, comparison: Comparison, origin: Origin, language: string): Project {
   const has = (slots: Settings["slots"], role: "title" | "picture") => slots.some((slot) => slot.role === role);
-  let settings = carry(project.settings, comparison);
-  // The column with the names is gone or has another heading now.
-  const named = has(settings.slots, "title") ? undefined : suggest(sheet, language).find(({ role }) => role === "title");
+  let settings = carry(project.settings, comparison, project.sheet, sheet);
+  const suggested = suggest(sheet, language);
+  const isPrivate = (slots: Settings["slots"], source: number) => slots.some((slot) => slot.source === source && slot.because === "private");
+  // A column that was recognised by its cells, but is called "Internal" now, is not for everybody any more.
+  const before = suggest(project.sheet, language);
+  const closed = comparison.renamed.filter((column) => isPrivate(suggested, column) && !isPrivate(before, comparison.columns[column] ?? -1));
+  if (closed.length) settings = { ...settings, slots: settings.slots.map((slot) => (closed.includes(slot.source) && slot.role !== "hidden" ? { ...slot, role: "hidden", because: "private" } : slot)) };
+  // The column with the names is gone.
+  const named = has(settings.slots, "title") ? undefined : suggested.find(({ role }) => role === "title");
   if (named) settings = { ...settings, slots: place(settings.slots, named.source, "title") };
   const next: Project = { ...project, sheet, settings, origin, fresh: comparison.added };
   // Pictures that were matched by name have no column in the file.
@@ -108,20 +120,30 @@ export function withVersion(project: Project, sheet: Sheet, comparison: Comparis
   return lost && Object.keys(project.album).length ? withPictures(next, project.album).project : next;
 }
 
+/** The first layout is the one a visitor starts with, so the gallery comes behind it, at its usual place. */
+const withGallery = ([first, ...rest]: readonly View[]): View[] => (first === "gallery" || rest.includes("gallery") ? [first, ...rest] : [first ?? "cards", ...views.filter((view) => view !== first && (view === "gallery" || rest.includes(view)))]);
+
 /**
  * Puts new pictures in and finds out which entries they belong to: by the file
  * names in a column or by what the entries are called. "Grey Heron.png" and
  * "grey-heron.png" are both meant for the entry "Grey Heron".
  */
 export function withPictures(project: Project, added: Album): { project: Project; found: number } {
-  const next: Project = { ...project, album: { ...project.album, ...added } };
+  const next: Project = { ...project, album: joined(project.album, added) };
   const { sheet, settings, album } = next;
   const find = finder(added);
   const own = settings.slots.find(({ role }) => role === "picture");
   const named = own ? sheet.rows.filter((row) => row[own.source] && find(row[own.source])).length : 0;
   if (named) return { project: next, found: named };
 
-  const loose = new Map(Object.keys(added).map((key) => [slug(key.replace(/\.\w+$/, "")), key]));
+  // Two files with one name in two folders: nobody knows which one an entry of that name means.
+  const loose = new Map<string, string>();
+  for (const key of Object.keys(added)) {
+    const name = slug(nameIn(key));
+    const other = loose.get(name);
+    if (other === undefined) loose.set(name, key);
+    else if (folderOf(other) !== folderOf(key)) loose.set(name, "");
+  }
   const meant = (cell: string) => (cell && (find(cell) ?? (slug(cell) && loose.get(slug(cell))))) || "";
   const best = sheet.headers
     .map((_, column) => {
@@ -133,7 +155,7 @@ export function withPictures(project: Project, added: Album): { project: Project
   const using = (source: number, slots = settings.slots): Settings => ({
     ...settings,
     slots: place(slots, source, "picture"),
-    views: settings.views.includes("gallery") ? settings.views : [...settings.views, "gallery"],
+    views: withGallery(settings.views),
   });
   // A column of file names was there all along.
   if (sheet.rows.some((row, at) => best.files[at] && pictureName.test(row[best.column]))) return { project: { ...next, settings: using(best.column) }, found: best.count };

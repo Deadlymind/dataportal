@@ -89,7 +89,9 @@ export function createPortal(data: PortalData) {
     if (column.role !== "category") return [];
     const known = new Map<string, number>();
     const values: Facet["values"] = [];
-    const of = rows.map((row) => {
+    /** The row in which each value appears first. */
+    const firsts: number[] = [];
+    const of = rows.map((row, place) => {
       const own: number[] = [];
       for (const part of column.split ? row[index].split(column.split) : [row[index]]) {
         const text = part.trim();
@@ -97,6 +99,7 @@ export function createPortal(data: PortalData) {
         // "Red" and "red" are one value, written the way that came first.
         const name = text.toLocaleLowerCase(lang);
         const at = known.get(name) ?? values.push({ text, total: 0 }) - 1;
+        if (!known.has(name)) firsts.push(place);
         known.set(name, at);
         if (own.includes(at)) continue;
         own.push(at);
@@ -104,8 +107,11 @@ export function createPortal(data: PortalData) {
       }
       return own;
     });
-    const counted = values.length > 0 && values.every(({ text }) => /^\d/.test(text));
-    const ranked = values.map((_, at) => at).sort((a, b) => (counted ? 0 : values[b].total - values[a].total) || collator.compare(values[a].text, values[b].text));
+    const { sorts } = column;
+    // What can be more or less stands in that order, everything else by how often it comes.
+    const counted = values.length > 0 && (Boolean(sorts) || values.every(({ text }) => /^\d/.test(text)));
+    const size = sorts ? firsts.map((row) => sorts[row] ?? Number.POSITIVE_INFINITY) : [];
+    const ranked = values.map((_, at) => at).sort((a, b) => (counted ? (sorts && size[a] !== size[b] ? size[a] - size[b] : 0) : values[b].total - values[a].total) || collator.compare(values[a].text, values[b].text));
     return [{ column, index, values, ranked, of }];
   });
 
@@ -142,7 +148,7 @@ export function createPortal(data: PortalData) {
   };
 
   const orders = new Map<string, number[]>();
-  /** All entries in the order of a column. Empty cells come last, whichever way round. */
+  /** All entries in the order of a column. What is no number stands behind the numbers, and empty cells come last, whichever way round. */
   const ordered = (sort: string): number[] => {
     const known = orders.get(sort);
     if (known) return known;
@@ -150,12 +156,12 @@ export function createPortal(data: PortalData) {
     const down = sort.startsWith("-");
     const index = columns.findIndex(({ key }) => key === sort.slice(down ? 1 : 0));
     if (index >= 0) {
-      const values = columns[index].values;
+      const values = columns[index].values ?? columns[index].sorts;
       list.sort((a, b) => {
-        const one = values ? values[a] : rows[a][index];
-        const two = values ? values[b] : rows[b][index];
-        const empty = (value: string | number | null) => value === null || value === "";
-        if (empty(one) || empty(two)) return Number(empty(one)) - Number(empty(two)) || a - b;
+        const one = values?.[a] ?? rows[a][index];
+        const two = values?.[b] ?? rows[b][index];
+        if (one === "" || two === "") return Number(one === "") - Number(two === "") || a - b;
+        if (typeof one !== typeof two) return typeof one === "number" ? -1 : 1;
         const way = typeof one === "number" && typeof two === "number" ? one - two : collator.compare(String(one), String(two));
         return (down ? -way : way) || a - b;
       });
@@ -164,8 +170,32 @@ export function createPortal(data: PortalData) {
     return list;
   };
 
+  /* Along the time */
+
+  /** Years and dates that a timeline can stand on. */
+  const time = extents.find(({ column }) => column.role === "date" || column.plain);
+  const yearOf = (value: number) => (time?.column.role === "date" ? new Date(value * 864e5).getUTCFullYear() : value);
+  const years = time ? yearOf(time.high) - yearOf(time.low) : 0;
+  const steps = years > 60 ? "decades" : years < 2 && time?.column.role === "date" ? "months" : "years";
+  /** The decade, year or month an entry belongs to, as the span asks for. Later ones have larger numbers. */
+  const partOf = (row: number): number => {
+    const value = time?.of[row] ?? null;
+    if (value === null) return Number.POSITIVE_INFINITY;
+    return steps === "decades" ? Math.floor(yearOf(value) / 10) : steps === "months" ? yearOf(value) * 12 + new Date(value * 864e5).getUTCMonth() : yearOf(value);
+  };
+  /** All entries along the time, forwards unless it is sorted the other way. Any other order counts inside each decade, year or month. */
+  const along = (sort: string): number[] => {
+    if (!time || sort === `-${time.column.key}`) return ordered(sort);
+    if (!sort || sort === time.column.key) return ordered(time.column.key);
+    const known = orders.get(`along ${sort}`);
+    if (known) return known;
+    const list = [...ordered(sort)].sort((a, b) => (partOf(a) === partOf(b) ? 0 : partOf(a) - partOf(b)));
+    orders.set(`along ${sort}`, list);
+    return list;
+  };
+
   /** Goes through all entries once. An entry that fails one filter only still counts for that filter's own values. */
-  const survey = (query: Query): Survey => {
+  const survey = (query: Query, timed = false): Survey => {
     const words = wordsOf(query.words);
     const text = words.length ? haystack() : [];
     const picked = facets.map(({ column, values }) => {
@@ -202,7 +232,7 @@ export function createPortal(data: PortalData) {
       return !times;
     });
     return {
-      rows: ordered(query.sort).filter((row) => fits[row]),
+      rows: (timed ? along(query.sort) : ordered(query.sort)).filter((row) => fits[row]),
       counts: Object.fromEntries(facets.map(({ column }, at) => [column.key, counts[at]])),
       bins: Object.fromEntries(extents.map(({ column }, at) => [column.key, bins[at]])),
     };
@@ -272,32 +302,29 @@ export function createPortal(data: PortalData) {
   const months = new Intl.DateTimeFormat(lang, { ...latin, month: "long", year: "numeric" });
   const plain = new Intl.NumberFormat(lang, { numberingSystem: "latn", useGrouping: false, maximumFractionDigits: 8 });
   const grouped = new Intl.NumberFormat(lang, { numberingSystem: "latn", maximumFractionDigits: 8 });
+  /** 12.50, not 12.5, where the column has hundredths. */
+  const hundredths = new Intl.NumberFormat(lang, { numberingSystem: "latn", minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const inWords = (value: number, column: PortalColumn): string => {
     if (column.role === "date") return dates.format(new Date(value * 864e5));
     const { before = "", after = "" } = column;
-    return `${before}${/\p{L}$/u.test(before) ? "\u00a0" : ""}${(column.plain ? plain : grouped).format(value)}${/^\p{L}/u.test(after) ? "\u00a0" : ""}${after}`;
+    const form = column.plain ? plain : column.step === 0.01 && !Number.isInteger(value) ? hundredths : grouped;
+    return `${before}${/\p{L}$/u.test(before) ? "\u00a0" : ""}${form.format(value)}${/^\p{L}/u.test(after) ? "\u00a0" : ""}${after}`;
   };
 
   /** How many of something. */
   const amount = (count: number): string => grouped.format(count);
 
-  /** Years and dates that a timeline can stand on. */
-  const time = extents.find(({ column }) => column.role === "date" || column.plain);
-  /** Entries in groups along the time: decades, years or months, as the span asks for. */
+  /** Entries in groups along the time. */
   const periods = (list: readonly number[]): { name: string; rows: number[] }[] => {
-    if (!time) return [];
-    const { column, of } = time;
-    const yearOf = (value: number) => (column.role === "date" ? new Date(value * 864e5).getUTCFullYear() : value);
-    const span = yearOf(time.high) - yearOf(time.low);
-    const nameOf = (value: number | null) => {
+    const nameOf = (row: number) => {
+      const value = time?.of[row] ?? null;
       if (value === null) return "";
-      const year = yearOf(value);
-      if (span > 60) return `${Math.floor(year / 10) * 10}–${Math.floor(year / 10) * 10 + 9}`;
-      return column.role === "date" && span < 2 ? months.format(new Date(value * 864e5)) : String(year);
+      const decade = Math.floor(yearOf(value) / 10) * 10;
+      return steps === "decades" ? `${decade}–${decade + 9}` : steps === "months" ? months.format(new Date(value * 864e5)) : String(yearOf(value));
     };
     const groups: { name: string; rows: number[] }[] = [];
-    for (const row of list) {
-      const name = nameOf(of[row]);
+    for (const row of time ? list : []) {
+      const name = nameOf(row);
       const last = groups.at(-1);
       if (last && last.name === name) last.rows.push(row);
       else groups.push({ name, rows: [row] });
@@ -323,6 +350,7 @@ export function createPortal(data: PortalData) {
     pick,
     limit,
     ordered,
+    along,
     survey,
     address,
     parse,

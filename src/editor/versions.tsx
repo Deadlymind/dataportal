@@ -4,16 +4,21 @@
 import { useEffect, useRef, useState } from "react";
 import { plural, t } from "@/i18n";
 import { toast } from "@/kit";
+import { undecided } from "@/portal/build";
 import { headingsOf } from "@/portal/table";
 import type { Sheet } from "@/portal/types";
+import { leftOut } from "./left-out";
 import type { Bench } from "./use-project";
 import "./dialogs.css";
+import "./forms.css";
 
 type Part = "added" | "changed" | "gone";
 const most = 200;
+/** New values that can be ticked here. The drawer has them all. */
+const few = 60;
 
 export function VersionsDialog({ bench }: { bench: Bench }) {
-  const { pending, comparison, project, dismiss } = bench;
+  const { pending, comparison, carried, project, dismiss } = bench;
   const dialog = useRef<HTMLDialogElement>(null);
   const [chosen, setChosen] = useState<Part | null>(null);
   useEffect(() => {
@@ -29,8 +34,10 @@ export function VersionsDialog({ bench }: { bench: Bench }) {
   const body = () => {
     if (!pending || !comparison) return null;
     const { sheet, name } = pending;
-    const { added, changed, gone, same, columns, key, newColumns } = comparison;
+    const { added, changed, gone, same, columns, renamed, key, newColumns } = comparison;
     const old = project.sheet;
+    const rule = carried?.publish;
+    const waiting = carried ? undecided(sheet, carried) : [];
     // A column that only names the pictures added here is made again.
     const lostColumns = comparison.lostColumns.filter((column) => old.rows.some((row) => row[column] && !Object.hasOwn(project.album, row[column])));
     const now = headingsOf(sheet);
@@ -108,6 +115,39 @@ export function VersionsDialog({ bench }: { bench: Bench }) {
             <option value="">{t("The whole row")}</option>
           </select>
         </div>
+        {rule && rule.column < 0 ? <p className="warn">{t("The column {name} decided which rows go out, and it is gone. Nothing is published until you choose again.", { name: rule.lost ?? "" })}</p> : null}
+        {rule && waiting.length ? (
+          <fieldset className="new-values">
+            <legend>{t("New values in {name}, the column that decides which rows go out. Tick what may.", { name: now[rule.column] })}</legend>
+            <ul className="ticks many">
+              {waiting.slice(0, few).map(([value, rows]) => (
+                <li key={value}>
+                  <label>
+                    <input type="checkbox" checked={pending.allowed?.includes(value) ?? false} onChange={() => bench.allow(value)} />
+                    <span>{value || t("Empty cells")}</span>
+                    <b>{rows}</b>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            {waiting.length > few ? <p className="quiet">{plural(waiting.length - few, "and {count} more", "and {count} more")}</p> : null}
+          </fieldset>
+        ) : null}
+        {renamed.length ? (
+          <div className="renamed">
+            <p>{plural(renamed.length, "One column has another heading now. It keeps its job.", "{count} columns have another heading now. They keep their jobs.")}</p>
+            <ul>
+              {renamed.map((column) => (
+                <li key={column}>
+                  <del>{headingsOf(old)[columns[column] ?? 0]}</del> <ins>{now[column]}</ins>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {leftOut(sheet).map((line) => (
+          <p key={line}>{line}</p>
+        ))}
         {newColumns.length ? <p>{t("New columns, hidden until you use them: {names}", { names: newColumns.map((column) => now[column]).join(", ") })}</p> : null}
         {lostColumns.length ? (
           <p className="warn">

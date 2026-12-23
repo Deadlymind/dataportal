@@ -5,10 +5,11 @@ import { ClipboardPaste, FileDown, FileUp, Folder, FolderOpen, GitCompare, Image
 import { useEffect, useMemo, useRef, useState } from "react";
 import { plural, t } from "@/i18n";
 import { save, SendMenu } from "@/kit";
-import { publishedRows } from "@/portal/build";
+import { publishedRows, undecided } from "@/portal/build";
 import { tableFiles } from "@/portal/open.shared";
 import { type PictureSize, pictureSizes } from "@/portal/pictures";
 import { headingsOf } from "@/portal/table";
+import { leftOut } from "./left-out";
 import type { Bench } from "./use-project";
 import "./forms.css";
 
@@ -44,6 +45,9 @@ export function TableDrawer({ bench, onOpen, onPaste }: { bench: Bench; onOpen: 
         <p>
           {plural(sheet.rows.length, "{count} row", "{count} rows")}, {plural(sheet.headers.length, "{count} column", "{count} columns")}
         </p>
+        {leftOut(sheet).map((line) => (
+          <p key={line}>{line}</p>
+        ))}
         {draft.refused ? <p className="warn">{t("This browser keeps no drafts. Download the page before you leave.")}</p> : draft.pending || kept ? <p className="quiet">{draft.pending ? t("Saving…") : kept}</p> : null}
         <div className="row">
           <button type="button" className="btn" onClick={onOpen}>
@@ -220,15 +224,19 @@ function Rows({ bench, headings }: { bench: Bench; headings: readonly string[] }
   const { project, change } = bench;
   const { sheet, settings } = project;
   const { publish } = settings;
+  const gone = publish !== null && publish.column < 0;
+  const waiting = useMemo(() => new Map(undecided(sheet, { publish })), [sheet, publish]);
   const values = useMemo(() => {
-    if (!publish) return [];
+    if (!publish || publish.column < 0) return [];
     const counts = new Map<string, number>();
     for (const row of sheet.rows) counts.set(row[publish.column], (counts.get(row[publish.column]) ?? 0) + 1);
-    return [...counts].sort((a, b) => b[1] - a[1]);
-  }, [sheet, publish]);
+    // What nobody has decided about yet comes first.
+    return [...counts].sort((a, b) => Number(waiting.has(b[0])) - Number(waiting.has(a[0])) || b[1] - a[1]);
+  }, [sheet, publish, waiting]);
+  const all = values.map(([value]) => value);
   const shown = publishedRows(sheet, settings).length;
   const pick = (value: string) => {
-    if (publish) change({ publish: { ...publish, values: publish.values.includes(value) ? publish.values.filter((one) => one !== value) : [...publish.values, value] } });
+    if (publish) change({ publish: { ...publish, known: [...new Set([...(publish.known ?? all), value])], values: publish.values.includes(value) ? publish.values.filter((one) => one !== value) : [...publish.values, value] } });
   };
   return (
     <section>
@@ -239,9 +247,15 @@ function Rows({ bench, headings }: { bench: Bench; headings: readonly string[] }
           value={publish?.column ?? ""}
           onChange={(event) => {
             const column = Number(event.target.value);
-            change({ publish: event.target.value === "" ? null : { column, values: [...new Set(sheet.rows.map((row) => row[column]))] } });
+            const every = [...new Set(sheet.rows.map((row) => row[column]))];
+            change({ publish: event.target.value === "" ? null : { column, values: every, known: every } });
           }}
         >
+          {gone ? (
+            <option value={-1} disabled>
+              {t("{name}, no longer in the table", { name: publish.lost ?? "" })}
+            </option>
+          ) : null}
           <option value="">{t("All rows")}</option>
           {headings.map((heading, column) => (
             <option key={heading} value={column}>
@@ -250,14 +264,26 @@ function Rows({ bench, headings }: { bench: Bench; headings: readonly string[] }
           ))}
         </select>
       </div>
-      {publish ? (
+      {gone ? <p className="warn">{t("The column {name} decided which rows go out, and it is gone. Nothing is published until you choose again.", { name: publish.lost ?? "" })}</p> : null}
+      {publish && !gone ? (
         <>
+          {waiting.size ? (
+            <div className="undecided">
+              <p>{plural(waiting.size, "The last version brought a new value. Its rows stay out until you tick it.", "The last version brought {count} new values. Their rows stay out until you tick them.")}</p>
+              <button type="button" className="link" onClick={() => change({ publish: { ...publish, known: all } })}>
+                {t("Leave them out")}
+              </button>
+            </div>
+          ) : null}
           <ul className="ticks many">
             {values.slice(0, most).map(([value, count]) => (
-              <li key={value}>
+              <li key={value} data-new={waiting.has(value) || undefined}>
                 <label>
                   <input type="checkbox" checked={publish.values.includes(value)} onChange={() => pick(value)} />
-                  <span>{value || t("Empty cells")}</span>
+                  <span>
+                    {value || t("Empty cells")}
+                    {waiting.has(value) ? <em>{t("New")}</em> : null}
+                  </span>
                   <b>{count}</b>
                 </label>
               </li>
@@ -265,10 +291,10 @@ function Rows({ bench, headings }: { bench: Bench; headings: readonly string[] }
           </ul>
           {values.length > most ? <p className="quiet">{plural(values.length - most, "and {count} more", "and {count} more")}</p> : null}
           <div className="row">
-            <button type="button" className="link" onClick={() => change({ publish: { ...publish, values: values.map(([value]) => value) } })}>
+            <button type="button" className="link" onClick={() => change({ publish: { ...publish, values: all, known: all } })}>
               {t("Choose all")}
             </button>
-            <button type="button" className="link" onClick={() => change({ publish: { ...publish, values: [] } })}>
+            <button type="button" className="link" onClick={() => change({ publish: { ...publish, values: [], known: all } })}>
               {t("Choose none")}
             </button>
           </div>

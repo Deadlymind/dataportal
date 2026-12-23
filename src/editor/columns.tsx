@@ -2,11 +2,11 @@
 // The drawer with the columns. Each one is an index strip that stands behind
 // the guide card of its job. Strips are moved by dragging, by the arrow keys on
 // their handle, or with the list in their options.
-import { ChevronDown, GripVertical, IdCard } from "lucide-react";
+import { ChevronDown, GripVertical, IdCard, TriangleAlert } from "lucide-react";
 import { type KeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { plural, t } from "@/i18n";
 import { createPortal } from "@/portal/core";
-import { place, readingOf } from "@/portal/detect";
+import { place, readingOf, unreadable } from "@/portal/detect";
 import { headingsOf } from "@/portal/table";
 import { type Role, roles, type Slot } from "@/portal/types";
 import type { Bench } from "./use-project";
@@ -76,8 +76,10 @@ export function Columns({ bench, lit, onLit }: { bench: Bench; lit: number | nul
 
   const portal = useMemo(() => createPortal(page.data), [page]);
   /** What visitors will find in this column, in a few words. */
-  const summary = ({ source, role, because }: Slot): string => {
-    if (role === "hidden" && because) return { private: t("Looks private, so it starts hidden"), new: t("New in this version, still hidden"), empty: t("This column is empty") }[because];
+  const summary = (slot: Slot): string => {
+    const { source, role, because } = slot;
+    if (role === "hidden" && because) return { private: t("Looks private, so it starts hidden"), new: t("New in this version, still hidden"), empty: t("This column is empty"), second: t("An entry has one picture, so this one starts hidden") }[because];
+    if (role === "range" && unreadable(sheet, slot, lang)?.all) return t("No filter: the cells cannot be compared");
     const facet = portal.facets.find(({ column }) => column.source === source);
     if (facet) return facet.ranked.slice(0, 4).map((value) => facet.values[value].text).join(", ");
     const extent = portal.extents.find(({ column }) => column.source === source);
@@ -92,6 +94,7 @@ export function Columns({ bench, lit, onLit }: { bench: Bench; lit: number | nul
   const strip = (slot: Slot) => {
     const { source, role, card } = slot;
     const name = nameOf(source);
+    const doubt = role === "range" && unreadable(sheet, slot, lang) !== null;
     return (
       <li key={source} className="strip" data-source={source} data-open={open === source || undefined} data-held={drag?.source === source || undefined} data-lit={lit === source || undefined} data-line={(drag?.over?.role === role && drag.over.before === source) || undefined} onPointerEnter={() => onLit(source)} onPointerLeave={() => onLit(open)}>
         <div className="strip-head" onPointerDown={(event) => event.pointerType === "mouse" && grab(event, source)}>
@@ -109,7 +112,10 @@ export function Columns({ bench, lit, onLit }: { bench: Bench; lit: number | nul
             }}
           >
             <strong>{name}</strong>
-            <small>{summary(slot)}</small>
+            <small>
+              {doubt ? <TriangleAlert size={15} role="img" aria-label={t("Some cells need a look")} /> : null}
+              {summary(slot)}
+            </small>
             <ChevronDown size={18} aria-hidden="true" />
           </button>
           {role === "category" || role === "range" || role === "text" ? (
@@ -158,8 +164,12 @@ export function Columns({ bench, lit, onLit }: { bench: Bench; lit: number | nul
 }
 
 function Options({ slot, heading, bench, lang, onRole, onEdit }: { slot: Slot; heading: string; bench: Bench; lang: string; onRole: (role: Role) => void; onEdit: (more: Partial<Slot>, label?: string) => void }) {
-  const { source, role, name = "", split = "", order } = slot;
-  const { dates } = readingOf(bench.project.sheet, source, lang, order);
+  const { source, role, name = "", split = "" } = slot;
+  const { sheet } = bench.project;
+  const { dates, numbers } = readingOf(sheet, source, lang, slot);
+  const left = role === "range" ? unreadable(sheet, slot, lang) : null;
+  /** "1.250" once with the sign for the decimals, once with the one for the thousands. */
+  const meant = (decimal: "." | ",") => new Intl.NumberFormat(lang, { useGrouping: false, numberingSystem: "latn", maximumFractionDigits: 8 }).format(Number((numbers?.unsure ?? "").replace(decimal === "." ? /,/g : /\./g, "").replace(decimal, ".")));
   const id = `column-${source}`;
   return (
     <div className="options">
@@ -197,6 +207,22 @@ function Options({ slot, heading, bench, lang, onRole, onEdit }: { slot: Slot; h
             <option value="mdy">{t("March 4, the month first")}</option>
           </select>
         </>
+      ) : null}
+      {role === "range" && !dates && numbers?.unsure ? (
+        <>
+          <label htmlFor={`${id}-decimal`}>{t("{number} means", { number: numbers.unsure })}</label>
+          <select id={`${id}-decimal`} value={numbers.decimal} onChange={(event) => onEdit({ decimal: event.target.value === "," ? "," : "." })}>
+            <option value=".">{meant(".")}</option>
+            <option value=",">{meant(",")}</option>
+          </select>
+        </>
+      ) : null}
+      {left ? (
+        <p className="doubt">
+          {left.all
+            ? t("Visitors get no from and to here. These cells cannot be compared: {cells}", { cells: left.cells.join("; ") })
+            : plural(left.count, "{count} cell is neither number nor date: {cells}. Its entry is missing as soon as somebody sets from or to.", "{count} cells are neither numbers nor dates, such as {cells}. Their entries are missing as soon as somebody sets from or to.", { cells: left.cells.join("; ") })}
+        </p>
       ) : null}
     </div>
   );

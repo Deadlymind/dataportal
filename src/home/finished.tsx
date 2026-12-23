@@ -45,10 +45,10 @@ function useInView<Box extends HTMLElement>() {
   return { box, seen };
 }
 
-const kilobytes = (bytes: number) => Math.round(bytes / 1000).toLocaleString("en-GB");
 
 export function Finished({ museum }: { museum: Museum }) {
-  useLocale();
+  const lang = useLocale();
+  const kilobytes = (bytes: number) => Math.round(bytes / 1000).toLocaleString(lang, { numberingSystem: "latn" });
   const file = useFile(museum);
   const { sheet, columns, built } = museum;
   const secret = sheet.rows[0][columns.finder];

@@ -4,33 +4,49 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { takeOver, takeOverFile } from "@/handover";
 import { plural, rtl, t } from "@/i18n";
 import { fileName, readKey, removeKey, save, toast, useDraft, useHistory, writeKey } from "@/kit";
-import { buildPage } from "@/portal/build";
-import { compare } from "@/portal/compare";
+import { buildPage, pageId, undecided } from "@/portal/build";
+import { carry, compare } from "@/portal/compare";
 import { titleFrom } from "@/portal/detect";
 import { pageLabels } from "@/portal/labels";
 import { openTable, stopOpening, tableFiles } from "@/portal/open";
 import type { Order } from "@/portal/open.shared";
-import { type Album, fetchPicture, isPicture, type PictureSize, pictureKey, pictureSizes, prepare } from "@/portal/pictures";
+import { type Album, fetchPicture, isPicture, pathOf, type PictureSize, pictureKey, pictureSizes, prepare } from "@/portal/pictures";
 import { DataError, toCsv } from "@/portal/table";
 import type { Settings, Sheet } from "@/portal/types";
 import { nextMuseum } from "@/sample/museum";
 import { useLocale } from "@/use-locale";
+import { leftOut } from "./left-out";
 import { isUntouched, likeness, openedProject, type Project, pictureOf, sampleProject, withPictures, withVersion } from "./project";
 
 /** A table that was opened while another one was there, waiting for a decision. The pictures that came with it wait too. */
-export type Pending = { sheet: Sheet; name: string; project: Project; images: readonly File[]; /** The column that entries are recognised by, once somebody has chosen one. */ key?: number | null };
+export type Pending = {
+  sheet: Sheet;
+  name: string;
+  project: Project;
+  images: readonly File[];
+  /** The column that entries are recognised by, once somebody has chosen one. */
+  key?: number | null;
+  /** New values of the column that decides which rows go out, as far as they may go out too. */
+  allowed?: readonly string[];
+};
 export type Busy = { id: number; text: string; done?: number; all?: number; stop?: () => void };
 
 const isTable = (file: File) => new RegExp(`(${tableFiles.replaceAll(".", "\\.").replaceAll(",", "|")})$`, "i").test(file.name);
 const titleColumn = ({ settings }: Project) => settings.slots.find(({ role }) => role === "title")?.source;
+/** Work from the first weeks does not say yet what the shortlists of its visitors are kept under. It is what it was at the last download. */
+const settled = (project: Project): Project =>
+  project.settings.id === undefined && project.origin.kind !== "sample" ? { ...project, settings: { ...project.settings, id: pageId(project.sheet, project.settings) } } : project;
 
-export function useProject() {
+/** `toRows` shows the place where the maker says which rows go out. */
+export function useProject(toRows: () => void) {
   const lang = useLocale();
-  const { value: project, set, undo, redo, canUndo, canRedo, reset } = useHistory<Project>(sampleProject);
+  const { value: project, set, amend, undo, redo, canUndo, canRedo, reset } = useHistory<Project>(sampleProject);
   const [busy, setBusy] = useState<Busy | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   // Always with the table that is open now, whatever happened to it since the other one arrived.
   const comparison = useMemo(() => (pending ? compare(project.sheet, pending.sheet, titleColumn(project), pending.key) : null), [project, pending]);
+  /** The settings as they would be with it. */
+  const carried = useMemo(() => (pending && comparison ? carry(project.settings, comparison, project.sheet, pending.sheet) : null), [project, pending, comparison]);
   const [earlier, setEarlier] = useState<Project | null>(null);
   /** Where the preview opens: the search somebody made on the home page. */
   const [start, setStart] = useState("");
@@ -56,7 +72,8 @@ export function useProject() {
 
   /** The first time this is the work of the last visit. After that it is the version from another tab, and undo leads back. */
   const restored = useRef(false);
-  const restore = (value: Project) => {
+  const restore = (stored: Project) => {
+    const value = settled(stored);
     originals.current.clear();
     if (isUntouched(value)) untouched.current = value;
     latest.current = value;
@@ -101,7 +118,8 @@ export function useProject() {
   }, []);
   /** Takes it out again. What is open now waits in its place. */
   const bringBack = useCallback(
-    (value: Project) => {
+    (kept: Project) => {
+      const value = settled(kept);
       if (!putAside()) {
         setEarlier(null);
         void removeKey("editor-earlier").catch(() => undefined);
@@ -142,12 +160,8 @@ export function useProject() {
         accept(next);
         // What was said about the table before has no meaning any more.
         toast.dismiss();
-        toast.success(t("Opened {name}", { name }), {
-          id: "opened",
-          description: above
-            ? plural(above.length, "The line above the headings became the title.", "The first line above the headings became the title. The others are left out.")
-            : plural(rows.length, "{count} row", "{count} rows"),
-        });
+        const notes = [...(above ? [plural(above.length, "The line above the headings became the title.", "The first line above the headings became the title. The others are left out.")] : []), ...leftOut(opened.sheet)];
+        toast.success(t("Opened {name}", { name }), { id: "opened", description: notes.join(" ") || plural(rows.length, "{count} row", "{count} rows") });
         return "open";
       } catch (error) {
         const problem = error instanceof DataError ? t(error.message) : t("Could not read this data. Try a UTF-8 CSV file.");
@@ -187,8 +201,9 @@ export function useProject() {
       for (const [at, one] of files.entries()) {
         if (!going) break;
         try {
-          album[pictureKey(one.name)] = await prepare(one, one.name, limit);
-          originals.current.set(pictureKey(one.name), one);
+          const key = pictureKey(pathOf(one));
+          album[key] = await prepare(one, one.name, limit);
+          originals.current.set(key, one);
         } catch {
           failed.push(one.name);
         }
@@ -254,14 +269,25 @@ export function useProject() {
   const compareBy = (key: number | null) => {
     if (pending) setPending({ ...pending, key });
   };
+  const allow = (value: string) => {
+    if (pending) setPending({ ...pending, allowed: pending.allowed?.includes(value) ? pending.allowed.filter((one) => one !== value) : [...(pending.allowed ?? []), value] });
+  };
   const takeVersion = () => {
     if (!pending || !comparison) return;
-    const { sheet, name, images } = pending;
+    const { sheet, name, images, allowed = [] } = pending;
     const { origin } = pending.project;
-    latest.current = withVersion(project, sheet, comparison, { ...origin, kind: project.origin.kind === "sample" ? "sample" : origin.kind, name }, lang);
+    const next = withVersion(project, sheet, comparison, { ...origin, kind: project.origin.kind === "sample" ? "sample" : origin.kind, name }, lang);
+    const { publish } = next.settings;
+    latest.current = publish && allowed.length ? { ...next, settings: { ...next.settings, publish: { ...publish, values: [...publish.values, ...allowed], known: [...(publish.known ?? []), ...allowed] } } } : next;
     set(latest.current);
     setPending(null);
-    toast.success(t("The new version is in. Your settings stayed."), { action: { label: t("Undo"), onClick: () => set(project) } });
+    const action = { label: t("Undo"), onClick: () => set(project) };
+    // Only what is true: a column that is gone takes its settings with it.
+    const lost = comparison.lostColumns.some((column) => project.settings.slots.some((slot) => slot.source === column && slot.role !== "hidden"));
+    if (publish && publish.column < 0) {
+      toRows();
+      toast.info(t("The new version is in."), { description: t("Choose again which rows go out. Until then none does."), action });
+    } else toast.success(lost ? t("The new version is in.") : t("The new version is in. Your settings stayed."), { action });
     if (images.length) void takePictures(images);
   };
   const takeAsNew = () => {
@@ -341,6 +367,10 @@ export function useProject() {
     try {
       const { html } = await write();
       save(new Blob([html], { type: "text/html" }), fileName(project.settings.title, "html"));
+      const { id } = page.data;
+      if (project !== untouched.current && !project.settings.id) amend((now) => ({ ...now, settings: { ...now.settings, id } }));
+      const waiting = undecided(project.sheet, project.settings).reduce((sum, [, rows]) => sum + rows, 0);
+      if (waiting) toast.info(plural(waiting, "{count} row is not in the page: nobody has decided about its new value yet.", "{count} rows are not in the page: nobody has decided about their new values yet."), { id: "undecided", action: { label: t("Choose rows"), onClick: toRows } });
     } catch {
       toast.error(t("The page could not be written. Try again, or switch off the embedded typefaces."));
     } finally {
@@ -375,9 +405,11 @@ export function useProject() {
     openSample,
     pending,
     comparison,
+    carried,
     dismiss: () => setPending(null),
     compareSample,
     compareBy,
+    allow,
     takeVersion,
     takeAsNew,
     resizePictures,

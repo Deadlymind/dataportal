@@ -59,7 +59,39 @@ it("reads a real workbook without hidden rows, columns and sheets", async () => 
   const book = await readBook(write(source, { type: "array", bookType: "xlsx" }));
   expect(visibleSheets(book)).toEqual(["Public"]);
   await expect(getSheet(book, "Private")).rejects.toThrow(/visible/);
-  expect(await getSheet(book, "Public")).toEqual({ headers: ["ID", "Amount"], rows: [["0007", "1234567890123"]] });
+  // It says what it left out: a filter somebody forgot in Excel hides rows as well.
+  expect(await getSheet(book, "Public")).toEqual({ headers: ["ID", "Amount"], rows: [["0007", "1234567890123"]], amounts: { 0: [7], 1: [1234567890123] }, left: { rows: 1, columns: 1 } });
+});
+
+it("takes the numbers of a workbook from its cells and writes them like the reader does", async () => {
+  const source = utils.book_new();
+  const sheet = utils.aoa_to_sheet([["Boat", "Weight", "Price", "Share"], ["Ada", 1.234, 1234.5, 0.125], ["Bo", 12, 80, 0.5], ["Cy", 3.5, 10500, 1]]);
+  for (const row of [2, 3, 4]) {
+    sheet[`B${row}`].z = "0.000";
+    sheet[`C${row}`].z = '#,##0.00 "€"';
+    sheet[`D${row}`].z = "0.0%";
+  }
+  utils.book_append_sheet(source, sheet, "Boats");
+  const book = await readBook(write(source, { type: "array", bookType: "xlsx" }));
+  const german = await getSheet(book, "Boats", "de");
+  expect(german.rows).toEqual([["Ada", "1,234", "1.234,50 €", "12,5%"], ["Bo", "12,000", "80,00 €", "50,0%"], ["Cy", "3,500", "10.500,00 €", "100,0%"]]);
+  expect(german.amounts).toEqual({ 1: [1.234, 12, 3.5], 2: [1234.5, 80, 10500], 3: [12.5, 50, 100] });
+  const english = await getSheet(book, "Boats", "en");
+  expect(english.rows[0]).toEqual(["Ada", "1.234", "1,234.50 €", "12.5%"]);
+  expect(english.amounts).toEqual(german.amounts);
+});
+
+it("gives every row the value of a cell that is merged over several", async () => {
+  const source = utils.book_new();
+  const sheet = utils.aoa_to_sheet([["Boat", "Group", "Built"], ["Ada", "Metal", 1951], ["Bo", null, null], ["Cy", null, 1964], ["Di", "Wood", 1972]]);
+  sheet["!merges"] = [
+    { s: { r: 1, c: 1 }, e: { r: 3, c: 1 } },
+    { s: { r: 1, c: 2 }, e: { r: 2, c: 2 } },
+  ];
+  utils.book_append_sheet(source, sheet, "Boats");
+  const table = await getSheet(await readBook(write(source, { type: "array", bookType: "xlsx" })), "Boats", "en");
+  expect(table.rows).toEqual([["Ada", "Metal", "1951"], ["Bo", "Metal", "1951"], ["Cy", "Metal", "1964"], ["Di", "Wood", "1972"]]);
+  expect(table.amounts).toEqual({ 2: [1951, 1951, 1964, 1972] });
 });
 
 it("keeps real dates of a workbook as days, however they are written", async () => {

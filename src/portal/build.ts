@@ -1,6 +1,6 @@
 // Turns a table and its settings into the data of the page. What is hidden is
 // left out here, so nothing after this point can give it away.
-import { readingOf } from "./detect";
+import { type Reading, readingOf } from "./detect";
 import { headingsOf } from "./table";
 import type { Labels, PortalColumn, PortalPage, Settings, Sheet, Slot } from "./types";
 
@@ -52,14 +52,28 @@ function mark(text: string): string {
   return (value >>> 0).toString(36);
 }
 
+/** What the shortlists of visitors are kept under, as long as the settings do not say it. */
+export function pageId(sheet: Sheet, { title, slots }: Settings): string {
+  const headings = headingsOf(sheet);
+  return mark([title, ...slots.filter(({ role }) => role !== "hidden").map((slot) => slot.name?.trim() || headings[slot.source])].join("\n"));
+}
+
 export const webAddress = /^(https?:\/\/|data:image\/)/i;
 
-/** The rows that will be on the page. */
+/** The rows that will be on the page. Without the column that decides it, there are none. */
 export function publishedRows(sheet: Sheet, { publish }: Pick<Settings, "publish">): number[] {
   const all = sheet.rows.map((_, row) => row);
   if (!publish) return all;
   const wanted = new Set(publish.values);
   return all.filter((row) => wanted.has(sheet.rows[row][publish.column]));
+}
+/** Values that came after the maker decided which rows go out, with their number of rows. They stay out until they are ticked. */
+export function undecided(sheet: Sheet, { publish }: Pick<Settings, "publish">): [value: string, rows: number][] {
+  if (!publish?.known || publish.column < 0) return [];
+  const seen = new Set([...publish.known, ...publish.values]);
+  const waiting = new Map<string, number>();
+  for (const row of sheet.rows) if (!seen.has(row[publish.column])) waiting.set(row[publish.column], (waiting.get(row[publish.column]) ?? 0) + 1);
+  return [...waiting];
 }
 
 export function buildPage(source: Source, lang: string, rtl: boolean, labels: Labels): Built {
@@ -101,7 +115,7 @@ export function buildPage(source: Source, lang: string, rtl: boolean, labels: La
 
   return {
     data: {
-      id: mark([settings.title, ...names].join("\n")),
+      id: settings.id || pageId(sheet, settings),
       lang,
       rtl,
       columns,
@@ -133,18 +147,30 @@ export function buildPage(source: Source, lang: string, rtl: boolean, labels: La
 }
 
 function workOf(sheet: Sheet, slot: Slot, origin: readonly number[], lang: string): Pick<PortalColumn, "role"> & Partial<PortalColumn> {
-  const { profile, dates, numbers } = readingOf(sheet, slot.source, lang, slot.order);
-  if (slot.role === "range") {
-    if (dates) return { role: "date", step: 1, values: origin.map((row) => dates.values[row]) };
-    if (numbers) {
-      const { values, plain, step, before, after } = numbers;
-      return { role: "number", step, values: origin.map((row) => values[row]), ...(plain ? { plain } : {}), ...(before ? { before } : {}), ...(after ? { after } : {}) };
-    }
-    return { role: "text" };
+  const reading = readingOf(sheet, slot.source, lang, slot);
+  const { profile, dates, numbers } = reading;
+  if (slot.role === "range" && dates) return { role: "date", step: 1, values: origin.map((row) => dates.values[row]) };
+  if (slot.role === "range" && numbers) {
+    const { values, plain, step, before, after } = numbers;
+    return { role: "number", step, values: origin.map((row) => values[row]), ...(plain ? { plain } : {}), ...(before ? { before } : {}), ...(after ? { after } : {}) };
   }
-  if (slot.role === "category") return { role: "category", ...(slot.split ? { split: slot.split } : {}) };
-  if (slot.role === "text") return { role: "text", ...(profile.average > 48 || profile.longest > 110 ? { long: true } : {}) };
-  return { role: slot.role === "title" ? "title" : "picture" };
+  if (slot.role === "picture") return { role: "picture" };
+  const sorts = slot.split ? undefined : sortsOf(reading, (row) => sheet.rows[row][slot.source], origin, lang);
+  if (slot.role === "category") return { role: "category", ...(slot.split ? { split: slot.split } : {}), ...(sorts ? { sorts } : {}) };
+  if (slot.role === "title") return { role: "title", ...(sorts ? { sorts } : {}) };
+  // Also what was meant as a range and cannot be read as one. The editor says so.
+  return { role: "text", ...(profile.average > 48 || profile.longest > 110 ? { long: true } : {}), ...(sorts ? { sorts } : {}) };
+}
+
+/** What the cells of a text column mean, when they are amounts or dates and their letters would be put in a wrong order: 950 comes before 1,200. */
+function sortsOf({ dates, numbers, profile }: Reading, cell: (row: number) => string, origin: readonly number[], lang: string): (number | null)[] | undefined {
+  // A text with a year here and there stays a text.
+  const values = [dates?.values, numbers?.values].find((list) => list && list.slice(0, 1500).filter((value) => value !== null).length >= Math.max(1, profile.filled * 0.8));
+  if (!values) return undefined;
+  const collator = new Intl.Collator(lang, { numeric: true, sensitivity: "base" });
+  const list = origin.filter((row) => values[row] !== null).sort((a, b) => Number(values[a]) - Number(values[b]));
+  const wrong = list.some((row, at) => at > 0 && Number(values[list[at - 1]]) < Number(values[row]) && collator.compare(cell(list[at - 1]), cell(row)) >= 0);
+  return wrong ? origin.map((row) => values[row]) : undefined;
 }
 
 /** What leaves this computer: the page without the notes only the editor needs. */

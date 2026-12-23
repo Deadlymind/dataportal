@@ -10,6 +10,10 @@ export type Sheet = {
   above?: string[];
   /** Columns with real dates in the workbook: days since 1970 for each row. */
   days?: Record<number, (number | null)[]>;
+  /** Columns with real numbers in the workbook, as the cells show them: 50 for 50 %. */
+  amounts?: Record<number, (number | null)[]>;
+  /** What is hidden in the workbook and was left out. */
+  left?: { rows: number; columns: number };
 };
 
 /** What a column does on the page. */
@@ -28,8 +32,10 @@ export type Slot = {
   split?: string;
   /** How 03/04/2024 is meant, when the column itself does not tell. */
   order?: "dmy" | "mdy";
+  /** Which sign parts the decimals in 1.250, when the column itself does not tell. */
+  decimal?: "." | ",";
   /** Why a column started out hidden. */
-  because?: "private" | "new" | "empty";
+  because?: "private" | "new" | "empty" | "second";
 };
 
 export const views = ["cards", "table", "gallery", "timeline"] as const;
@@ -38,6 +44,17 @@ export const looks = ["index", "exhibition", "ledger"] as const;
 export type Look = (typeof looks)[number];
 export type Scheme = "auto" | "light" | "dark";
 export const pageSizes = [6, 12, 24, 48] as const;
+
+/** Which rows go out: those with one of the values in this column. */
+export type Publish = {
+  /** -1 when the column is not in the table any more. Then nothing goes out until somebody has decided. */
+  column: number;
+  values: string[];
+  /** All values the maker has seen. Others came later and wait for a decision. */
+  known?: string[];
+  /** The heading of a column that is gone. */
+  lost?: string;
+};
 
 export type Settings = {
   title: string;
@@ -53,7 +70,9 @@ export type Settings = {
   shortlist: boolean;
   /** Put the letters into the file, so it looks the same everywhere. */
   letters: boolean;
-  publish: { column: number; values: string[] } | null;
+  publish: Publish | null;
+  /** What the shortlists of visitors are kept under. It is fixed with the first download, so that another title does not empty them. Until then it is empty. */
+  id?: string;
   /** False: entries that came with the last version are not marked as new. */
   marks?: boolean;
   slots: Slot[];
@@ -71,6 +90,8 @@ export type PortalColumn = {
   split?: string;
   /** Numbers, or days since 1970, for each entry. */
   values?: (number | null)[];
+  /** The same for a column without a range, where its texts alone would be put in a wrong order. */
+  sorts?: (number | null)[];
   step?: number;
   /** Years and the like: no separators for thousands. */
   plain?: boolean;
@@ -135,6 +156,7 @@ export type Labels = Record<
   | "fresh"
   | "undated"
   | "results"
+  | "cut"
   | "script",
   string
 >;

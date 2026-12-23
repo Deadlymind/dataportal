@@ -54,6 +54,27 @@ it("keeps the pictures and the names when the next version comes in", () => {
   expect(roleOf(read("Name,Type,Sail no\nPelican,Ketch,K-4\nTwo Brothers,Lugger,K-2"), "Name")).toBe("title");
 });
 
+it("does not show a column that was public when its new heading says it is private", () => {
+  const before = openedProject({ sheet: parseText("Boat,Note\nGrey Heron,Never late\nTwo Brothers,Three owners\nLittle Auk,Rows well"), worksheets: [] }, "boats.csv", "Boats", "en");
+  const sheet = parseText("Boat,Internal note\nGrey Heron,Never late\nTwo Brothers,Three owners\nLittle Auk,Rows well");
+  expect(roleOf(before, "Note")).toBe("text");
+  const next = withVersion(before, sheet, compare(before.sheet, sheet, 0), before.origin, "en");
+  expect(next.settings.slots.find(({ source }) => source === 1)).toMatchObject({ role: "hidden", because: "private" });
+});
+
+it("gives the entries of two folders with equal file names their own pictures", () => {
+  const sheet = parseText("Boat,File\nGrey Heron,red/1.jpg\nTwo Brothers,blue/1.jpg");
+  const { project, found } = withPictures(openedProject({ sheet, worksheets: [] }, "boats.csv", "Boats", "en"), files("photos/red/1.jpg", "photos/blue/1.jpg"));
+  expect(found).toBe(2);
+  expect(sheet.rows.map((row) => pictureOf(project)(row[1]))).toEqual(["data:photos/red/1.jpg", "data:photos/blue/1.jpg"]);
+  // An entry called "One" could mean either of two files with that name.
+  const boatsOne = openedProject({ sheet: parseText("Boat,Type\nOne,Ketch\nTwo,Ketch"), worksheets: [] }, "boats.csv", "Boats", "en");
+  const loose = withPictures(boatsOne, files("photos/red/one.jpg", "photos/blue/one.jpg", "photos/blue/two.jpg"));
+  expect(loose.found).toBe(1);
+  // The gallery comes behind the layout visitors start with, at its usual place.
+  expect(withPictures({ ...boatsOne, settings: { ...boatsOne.settings, views: ["cards", "table", "timeline"] } }, files("one.jpg")).project.settings.views).toEqual(["cards", "table", "gallery", "timeline"]);
+});
+
 it("knows the sample as it was, also after it was stored", () => {
   const sample = sampleProject();
   expect(isUntouched(structuredClone(sample))).toBe(true);
@@ -73,4 +94,9 @@ it("changes, adds and removes rows without touching the table before", () => {
   expect(shorter.sheet.rows).toHaveLength(2);
   expect(shorter.fresh).toEqual([1]);
   expect(addRow(before).sheet.rows.at(-1)).toEqual(["", "", ""]);
+  // What a workbook told about its numbers and days stays with its rows.
+  const known = { ...before, sheet: { ...before.sheet, days: { 1: [1, 2, 3] }, amounts: { 2: [10, 20, 30] } } };
+  expect(dropRow(known, 1).sheet).toMatchObject({ days: { 1: [1, 3] }, amounts: { 2: [10, 30] } });
+  expect(addRow(known).sheet).toMatchObject({ days: { 1: [1, 2, 3, null] }, amounts: { 2: [10, 20, 30, null] } });
+  expect(setCell(known, 0, 2, "K-9").sheet).toMatchObject({ days: { 1: [1, 2, 3] }, amounts: { 2: [null, 20, 30] } });
 });

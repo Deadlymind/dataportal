@@ -59,6 +59,29 @@
   color: var(--bad);
   font-weight: 600;
 }
+.card-dialog .new-values {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-inline-start: 4px solid var(--tab);
+  background: var(--stone);
+}
+.card-dialog .new-values legend {
+  float: inline-start;
+  width: 100%;
+  padding: 0;
+  font-weight: 600;
+}
+.card-dialog .new-values .ticks {
+  max-height: 190px;
+  background: var(--card);
+}
+.renamed ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: 4px;
+}
 .dialog-foot {
   display: flex;
   flex-wrap: wrap;
@@ -139,11 +162,11 @@
 .list dt {
   color: var(--muted);
 }
-.list del {
+.card-dialog del {
   color: var(--muted);
   text-decoration-color: var(--bad);
 }
-.list ins {
+.card-dialog ins {
   margin-inline-start: 8px;
   padding: 0 5px;
   background: var(--mark);

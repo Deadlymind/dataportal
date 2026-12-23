@@ -13,6 +13,8 @@ export type State = {
   more: readonly string[];
   /** Drawn for a sheet of paper, where nobody can turn to the next page of the results. */
   paper?: boolean;
+  /** Opened from a disk: its address leads nobody else here. */
+  local?: boolean;
 };
 export type Views = ReturnType<typeof createViews>;
 type Piece = { html: string } | string | number | boolean | null | undefined | readonly Piece[];
@@ -53,15 +55,17 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
     return raw(`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`);
   };
 
+  /** Puts names into a sentence. They may hold any sign, "$&" too, which a plain replacement would read as an order. */
+  const fill = (sentence: string, names: Record<string, string>) => sentence.replace(/\{(\w+)\}/g, (whole, name: string) => names[name] ?? whole);
   const plurals = new Intl.PluralRules(data.lang);
   const counting = (label: string) => {
     const forms = new Map(label.split("||").map((form) => [form.slice(0, form.indexOf("=")), form.slice(form.indexOf("=") + 1)]));
-    return (count: number) => (forms.get(plurals.select(count)) ?? forms.get("other") ?? "{count}").replace("{count}", portal.amount(count));
+    return (count: number) => fill(forms.get(plurals.select(count)) ?? forms.get("other") ?? "{count}", { count: portal.amount(count) });
   };
   const counted = counting(labels.count);
   const showing = counting(labels.show);
 
-  const titleOf = (row: number) => rows[row][portal.title] || labels.untitled.replace("{number}", String(row + 1));
+  const titleOf = (row: number) => rows[row][portal.title] || fill(labels.untitled, { number: String(row + 1) });
   const cell = (column: PortalColumn, row: number) => rows[row][columns.indexOf(column)];
   /** How a value is set: a text that runs on is a paragraph, a few words stand beside their heading. */
   const kinds = columns.map(({ long, role }, at) => (long || (role === "text" && rows.some((row) => row[at].length > 32)) ? "text" : role === "text" ? "short" : role));
@@ -92,12 +96,14 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
   };
   /** Addresses in a text become links, and nothing else does. Most texts have none and are not searched for them. */
   const linked = (text: string, words: readonly string[]): Piece => {
-    if (!/@|:\/\//.test(text)) return marked(text, words);
-    return text.split(/(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]]|[^\s@<>"]{1,64}@[^\s@<>"]+\.[a-z]{2,})/gi).map((part, at) => {
-      if (at % 2 === 0) return marked(part, words);
-      const web = /^https?:/i.test(part);
-      const short = web ? part.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "") : part;
-      return html`<a class="out" href="${web ? part : `mailto:${part}`}"${raw(web ? ' target="_blank" rel="noopener noreferrer"' : "")}>${short.length > 46 ? `${short.slice(0, 44)}…` : short}</a>`;
+    if (!/@|:\/\/|www\./i.test(text)) return marked(text, words);
+    return text.split(/(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]]|www\.[^\s<>"]+\.[^\s<>"]*[^\s<>".,;:!?)\]]|(?:mailto:)?[^\s@<>":]{1,64}@[^\s@<>"]+\.[a-z]{2,})/gi).map((part, at, all) => {
+      // "awww.so" is a word and no address.
+      if (at % 2 === 0 || (/^www/i.test(part) && /[\p{L}\p{N}.@/-]$/u.test(all[at - 1]))) return marked(part, words);
+      const web = /^(https?:|www\.)/i.test(part);
+      const mail = part.replace(/^mailto:/i, "");
+      const short = web ? part.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "") : mail;
+      return html`<a class="out" href="${web ? part.replace(/^www\./i, "https://www.") : `mailto:${mail}`}"${raw(web ? ' target="_blank" rel="noopener noreferrer"' : "")}>${short.length > 46 ? `${short.slice(0, 44)}…` : short}</a>`;
     });
   };
 
@@ -108,14 +114,13 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
     const view = query.view && options.views.includes(query.view) ? query.view : (options.views[0] ?? "cards");
     const to = (change: Partial<Query>) => portal.address({ ...query, ...change }) || "#";
     const time = portal.time?.column;
-    // A timeline always runs along the time, forwards unless it is sorted the other way.
-    const survey = portal.survey(view === "timeline" && time && query.sort !== `-${time.key}` ? { ...query, sort: time.key } : query);
+    const survey = portal.survey(query, view === "timeline");
     const wanted = Object.values(query.picks).flat().length + Object.keys(query.ranges).length;
 
     const keep = (row: number) => {
       if (!options.shortlist) return null;
       const on = kept.includes(row);
-      return html`<button type="button" class="keep" data-act="keep" data-row="${row}" aria-pressed="${String(on)}" aria-label="${(on ? labels.dropName : labels.keepName).replace("{name}", titleOf(row))}">${icon("keep")}<span>${on ? labels.kept : labels.keep}</span></button>`;
+      return html`<button type="button" class="keep" data-act="keep" data-row="${row}" aria-pressed="${String(on)}" aria-label="${fill(on ? labels.dropName : labels.keepName, { name: titleOf(row) })}">${icon("keep")}<span>${on ? labels.kept : labels.keep}</span></button>`;
     };
     const fresh = (row: number) => (data.fresh?.includes(row) ? html`<span class="new">${labels.fresh}</span>` : null);
 
@@ -145,7 +150,7 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
         const count = survey.counts[column.key][value];
         const on = chosen.includes(text);
         return html`<label data-key="${value}" class="${on ? "value on" : count ? "value" : "value off"}"><input type="checkbox" data-pick="${column.key}" value="${text}"${raw(on ? " checked" : "")}><span>${text}</span><b>${portal.amount(count)}</b></label>`;
-      })}</div>${ranked.length > 8 ? html`<button type="button" class="plain" data-act="more" data-of="${column.key}" aria-expanded="${String(every)}">${every ? labels.less : labels.more.replace("{count}", portal.amount(ranked.length))}</button>` : null}</fieldset>`;
+      })}</div>${ranked.length > 8 ? html`<button type="button" class="plain" data-act="more" data-of="${column.key}" aria-expanded="${String(every)}">${every ? labels.less : fill(labels.more, { count: portal.amount(ranked.length) })}</button>` : null}</fieldset>`;
     };
     const between = (extent: Extent) => {
       const { column, low, high, step } = extent;
@@ -184,9 +189,9 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
     const tags = () => {
       if (!portal.narrowed(query)) return null;
       const list: Piece[] = [];
-      const tag = (name: string, change: Partial<Query>) => list.push(html`<li><a href="${to({ ...change, page: 1 })}" data-go aria-label="${labels.remove.replace("{name}", name)}">${name}${icon("close")}</a></li>`);
+      const tag = (name: string, change: Partial<Query>) => list.push(html`<li><a href="${to({ ...change, page: 1 })}" data-go aria-label="${fill(labels.remove, { name })}">${name}${icon("close")}</a></li>`);
       if (query.words.trim()) tag(query.words.trim(), { words: "" });
-      for (const { column } of portal.facets) for (const value of query.picks[column.key] ?? []) tag(value, { picks: portal.pick(query, column.key, value).picks });
+      for (const { column } of portal.facets) for (const value of query.picks[column.key] ?? []) tag(`${column.name}: ${value}`, { picks: portal.pick(query, column.key, value).picks });
       for (const { column, low, high } of portal.extents) {
         const range = query.ranges[column.key];
         if (range) tag(`${column.name}: ${portal.inWords(range[0] ?? low, column)} – ${portal.inWords(range[1] ?? high, column)}`, { ranges: portal.limit(query, column.key, null, null).ranges });
@@ -233,32 +238,35 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
       )}</ol>`;
 
     const results = () => {
-      // Everything that was found goes onto paper, as long as that makes a list and not a pile.
-      const size = state.paper && survey.rows.length <= 1000 ? 1000 : options.pageSize;
-      const pages = Math.max(1, Math.ceil(survey.rows.length / size));
+      // Everything that was found goes onto paper, up to what makes a list and not a pile. Then a sentence says so.
+      const most = 1000;
+      const size = state.paper ? most : options.pageSize;
+      const pages = state.paper ? 1 : Math.max(1, Math.ceil(survey.rows.length / size));
       const now = Math.min(query.page, pages);
       const list = survey.rows.slice((now - 1) * size, now * size);
+      const turned = fill(labels.page, { page: String(now), pages: String(pages) });
       const sorting = columns.filter((column) => column.role !== "picture" && !column.long);
       return html`<section class="results" data-key="results" aria-label="${labels.results}"><div class="bar" data-key="bar"><p class="count" tabindex="-1"><strong>${portal.amount(survey.rows.length)}</strong><span aria-hidden="true"> / ${portal.amount(rows.length)}</span></p><label class="sort"><span>${labels.sort}</span><select data-act="sort"><option value=""${raw(query.sort ? "" : " selected")}>${labels.original}</option>${sorting.flatMap((column) => [
-        html`<option value="${column.key}"${raw(query.sort === column.key ? " selected" : "")}>${labels.ascending.replace("{name}", column.name)}</option>`,
-        html`<option value="-${column.key}"${raw(query.sort === `-${column.key}` ? " selected" : "")}>${labels.descending.replace("{name}", column.name)}</option>`,
+        html`<option value="${column.key}"${raw(query.sort === column.key ? " selected" : "")}>${fill(labels.ascending, { name: column.name })}</option>`,
+        html`<option value="-${column.key}"${raw(query.sort === `-${column.key}` ? " selected" : "")}>${fill(labels.descending, { name: column.name })}</option>`,
       ])}</select></label>${
         options.views.length > 1
           ? html`<div class="views" role="group" aria-label="${labels.layout}">${options.views.map((one) => html`<a href="${to({ view: one === options.views[0] ? "" : one, page: 1 })}" data-go="stay" title="${labels[one]}"${raw(one === view ? ' aria-current="true"' : "")}>${icon(one)}<span>${labels[one]}</span></a>`)}</div>`
           : null
-      }</div>${tags()}${
+      }</div>${tags()}${state.paper && survey.rows.length > most ? html`<p class="cut">${fill(labels.cut, { count: portal.amount(most) })}</p>` : null}${
         list.length
           ? { cards, gallery, table, timeline }[view](list)
           : html`<div class="nothing" data-key="nothing"><svg viewBox="0 0 120 70" width="120" height="70" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 34h104v30H8ZM16 34l6-20h76l6 20M50 48h20"/></svg><p>${labels.nothing}</p><a class="button" href="${to({ words: "", picks: {}, ranges: {}, page: 1 })}" data-go>${labels.clear}</a></div>`
       }${
         pages > 1
-          ? html`<nav class="pages" data-key="pages" aria-label="${labels.page.replace("{page}", String(now)).replace("{pages}", String(pages))}">${now > 1 ? html`<a class="button" rel="prev" href="${to({ page: now - 1 })}" data-go="top">${icon("left")}${labels.previous}</a>` : html`<span></span>`}<p aria-hidden="true">${labels.page.replace("{page}", String(now)).replace("{pages}", String(pages))}</p>${now < pages ? html`<a class="button" rel="next" href="${to({ page: now + 1 })}" data-go="top">${labels.next}${icon("right")}</a>` : html`<span></span>`}</nav>`
+          ? html`<nav class="pages" data-key="pages" aria-label="${turned}">${now > 1 ? html`<a class="button" rel="prev" href="${to({ page: now - 1 })}" data-go="top">${icon("left")}${labels.previous}</a>` : html`<span></span>`}<p aria-hidden="true">${turned}</p>${now < pages ? html`<a class="button" rel="next" href="${to({ page: now + 1 })}" data-go="top">${labels.next}${icon("right")}</a>` : html`<span></span>`}</nav>`
           : null
       }</section>`;
     };
 
     /* The page of one entry */
 
+    const copyLink = state.local ? null : html`<button type="button" data-act="link">${icon("link")}<span>${labels.copyLink}</span></button>`;
     const entry = (row: number) => {
       // Leafs through what the search has found, or through everything when this entry is not part of it.
       const list = survey.rows.includes(row) ? survey.rows : portal.ordered(query.sort);
@@ -266,18 +274,18 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
       const step = (target: number | undefined, name: string, rel: "prev" | "next") =>
         target === undefined ? html`<span></span>` : html`<a rel="${rel}" href="${to({ entry: target })}" data-go="entry">${rel === "prev" ? icon("left") : null}<span><small>${name}</small>${titleOf(target)}</span>${rel === "next" ? icon("right") : null}</a>`;
       const has = Boolean(pictureOf(row));
-      return html`<article class="${has ? "entry pictured" : "entry"}" data-key="entry-${row}"><nav class="way" aria-label="${labels.page.replace("{page}", String(at + 1)).replace("{pages}", String(list.length))}"><a href="${to({ entry: -1 })}" data-go="back">${icon("back")}${labels.back}</a><p aria-hidden="true">${portal.amount(at + 1)} / ${portal.amount(list.length)}</p></nav><div class="sheet">${has ? html`<div class="stage">${picture(row, "picture", titleOf(row))}</div>` : null}<div class="words">${shownTab && cell(shownTab, row) ? html`<p class="tab" data-c="${shownTab.source ?? ""}">${values(shownTab, row, true)}</p>` : null}${fresh(row)}${heading(1, "title", marked(titleOf(row), words), ' tabindex="-1" data-focus')}${fields(
+      return html`<article class="${has ? "entry pictured" : "entry"}" data-key="entry-${row}"><nav class="way" aria-label="${fill(labels.page, { page: String(at + 1), pages: String(list.length) })}"><a href="${to({ entry: -1 })}" data-go="back">${icon("back")}${labels.back}</a><p aria-hidden="true">${portal.amount(at + 1)} / ${portal.amount(list.length)}</p></nav><div class="sheet">${has ? html`<div class="stage">${picture(row, "picture", titleOf(row))}</div>` : null}<div class="words">${shownTab && cell(shownTab, row) ? html`<p class="tab" data-c="${shownTab.source ?? ""}">${values(shownTab, row, true)}</p>` : null}${fresh(row)}${heading(1, "title", marked(titleOf(row), words), ' tabindex="-1" data-focus')}${fields(
         row,
         columns.filter((column) => column !== shownTab && column.role !== "title" && column.role !== "picture"),
         true,
-      )}<div class="does">${keep(row)}<button type="button" data-act="link">${icon("link")}<span>${labels.copyLink}</span></button><button type="button" data-act="print">${icon("print")}<span>${labels.print}</span></button></div></div></div><nav class="steps">${step(list[at - 1], labels.previous, "prev")}${step(list[at + 1], labels.next, "next")}</nav></article>`;
+      )}<div class="does">${keep(row)}${copyLink}<button type="button" data-act="print">${icon("print")}<span>${labels.print}</span></button></div></div></div><nav class="steps">${step(list[at - 1], labels.previous, "prev")}${step(list[at + 1], labels.next, "next")}</nav></article>`;
     };
 
     const shortlist = (list: readonly number[]) => {
       const mine = list.length === kept.length && list.every((row) => kept.includes(row));
       return html`<section class="listed" data-key="list"><nav class="way"><a href="${to({ list: null })}" data-go="back">${icon("back")}${labels.back}</a></nav><div class="top">${heading(1, "title", labels.shortlist, ' tabindex="-1" data-focus')}${
         list.length
-          ? html`<div class="does"><button type="button" data-act="print">${icon("print")}<span>${labels.print}</span></button><button type="button" data-act="text">${icon("copy")}<span>${labels.copyText}</span></button><button type="button" data-act="link">${icon("link")}<span>${labels.copyLink}</span></button>${mine ? html`<button type="button" data-act="empty">${icon("close")}<span>${labels.empty}</span></button>` : html`<button type="button" data-act="keepall">${icon("keep")}<span>${labels.keepAll}</span></button>`}</div>`
+          ? html`<div class="does"><button type="button" data-act="print">${icon("print")}<span>${labels.print}</span></button><button type="button" data-act="text">${icon("copy")}<span>${labels.copyText}</span></button>${copyLink}${mine ? html`<button type="button" data-act="empty">${icon("close")}<span>${labels.empty}</span></button>` : html`<button type="button" data-act="keepall">${icon("keep")}<span>${labels.keepAll}</span></button>`}</div>`
           : null
       }</div>${
         list.length

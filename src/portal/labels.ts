@@ -55,5 +55,6 @@ export const pageLabels = (): Labels => ({
   fresh: t("New"),
   undated: t("Without a date"),
   results: t("Results"),
+  cut: t("Only the first {count} entries are printed. Set a filter to print others."),
   script: t("Search and filters need JavaScript. These are the first entries."),
 });

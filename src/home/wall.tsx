@@ -109,10 +109,10 @@ export function Wall({ museum, onOpen }: { museum: Museum; onOpen: (row: number)
             <option value="">{built.labels.original}</option>
             {portal.columns.filter(({ role, long }) => role !== "picture" && !long).flatMap(({ key, name }) => [
               <option key={key} value={key}>
-                {built.labels.ascending.replace("{name}", name)}
+                {built.labels.ascending.replace("{name}", () => name)}
               </option>,
               <option key={`-${key}`} value={`-${key}`}>
-                {built.labels.descending.replace("{name}", name)}
+                {built.labels.descending.replace("{name}", () => name)}
               </option>,
             ])}
           </select>

@@ -279,7 +279,7 @@ html:has(.bench-top):has(.k-sheet[open]) {
   }
   /* The page on top, the three fronts and the download as a bar at the thumb. */
   .bench-top {
-    grid-template: "tools tools" 54px "floor floor" minmax(0, 1fr) "chest export" auto / minmax(min-content, 1fr) minmax(84px, auto);
+    grid-template: "tools tools" 54px "floor floor" minmax(0, 1fr) "chest export" auto / minmax(min-content, 1fr) minmax(min-content, auto);
     height: calc(100dvh - 60px);
     min-height: 480px;
   }
@@ -306,9 +306,10 @@ html:has(.bench-top):has(.k-sheet[open]) {
     width: 40px;
     min-height: 44px;
   }
+  /* Every front is at least as wide as its word, and the button at the end takes two lines before a word is cut. */
   .chest {
     display: grid;
-    grid-template-columns: repeat(3, minmax(min-content, 1fr));
+    grid-template-columns: repeat(3, minmax(min-content, auto));
     gap: 3px;
     padding: 3px 3px 3px 0;
   }
@@ -317,13 +318,15 @@ html:has(.bench-top):has(.k-sheet[open]) {
   }
   .chest h2 {
     display: grid;
+    grid-template-columns: minmax(min-content, 1fr);
   }
   .chest-face {
     flex-direction: column;
     justify-content: center;
     gap: 6px;
+    width: auto;
     min-height: 60px;
-    padding: 6px 5px 9px !important;
+    padding: 6px clamp(2px, 1.2vw, 5px) 9px !important;
   }
   .chest-label {
     width: 100%;
@@ -331,13 +334,18 @@ html:has(.bench-top):has(.k-sheet[open]) {
     justify-content: center;
     min-height: 0;
     display: block;
-    padding: 3px 3px 2px;
-    overflow: hidden;
+    padding: 3px clamp(1px, 0.7vw, 3px) 2px;
     border-width: 2px;
     font-size: clamp(11.5px, 3.6vw, 17px);
     line-height: 1.35;
     text-align: center;
-    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
+  /* The words of other languages are longer, and these letters are narrower. */
+  :root:not(:lang(en)) .chest-label {
+    font-family: var(--sans);
+    font-size: clamp(11.5px, 3.5vw, 16px);
+    letter-spacing: -0.01em;
   }
   .chest-label small {
     display: none;
@@ -365,9 +373,15 @@ html:has(.bench-top):has(.k-sheet[open]) {
     align-self: stretch;
     max-width: 34vw;
     min-height: 66px;
-    padding: 6px 12px;
-    font-size: 15px;
+    padding: 6px clamp(6px, 2.8vw, 12px);
+    font-size: clamp(12.5px, 3.9vw, 15px);
     line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+  :root:not(:lang(en)) .export.btn {
+    font-size: clamp(12px, 3.6vw, 15px);
   }
   .export > svg {
     display: none;
@@ -397,5 +411,13 @@ html:has(.bench-top):has(.k-sheet[open]) {
     min-width: 44px;
     gap: 0;
     font-size: 0;
+  }
+  .tools .tools-doors button {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 374px) {
+  .tools-doors svg {
+    display: none;
   }
 }

@@ -6,7 +6,7 @@ import { t } from "@/i18n";
 import { copy } from "@/kit";
 import { fileName } from "@/kit/save";
 import { pictureFor } from "@/sample/museum";
-import type { Museum } from "./use-museum";
+import { addressOf, type Museum } from "./use-museum";
 import "./desk.css";
 
 export function Desk({ museum, card }: { museum: Museum; card: RefObject<HTMLElement | null> }) {
@@ -38,7 +38,10 @@ export function Desk({ museum, card }: { museum: Museum; card: RefObject<HTMLEle
           type="button"
           onClick={() => {
             ask({ ...portal.blank(), picks: { [column.key]: [text] } });
-            document.querySelector("#wall")?.scrollIntoView();
+            const wall = document.querySelector("#wall");
+            wall?.scrollIntoView();
+            // What was found lies up there now, so the keyboard goes there too, to the first card of it.
+            requestAnimationFrame(() => wall?.querySelector<HTMLElement>("[data-strip], tr[data-found] input")?.focus({ preventScroll: true }));
           }}
         >
           {text}
@@ -104,7 +107,7 @@ export function Desk({ museum, card }: { museum: Museum; card: RefObject<HTMLEle
               ))}
             </b>
           </p>
-          <button type="button" onClick={() => void copy(`${location.origin}${location.pathname}${address}`, t("Copied the link to this card"))}>
+          <button type="button" onClick={() => void copy(`${location.origin}${addressOf(address)}`, t("Copied the link to this card"))}>
             <Link2 size={18} aria-hidden="true" />
             Copy link
           </button>

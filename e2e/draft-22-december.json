@@ -1,0 +1,224 @@
+{
+  "editor": {
+    "version": 3,
+    "at": 1797994235956,
+    "value": {
+      "sheet": {
+        "headers": [
+          "Boat",
+          "Type",
+          "Built",
+          "Status",
+          "Photo",
+          "Skipper mail"
+        ],
+        "rows": [
+          [
+            "Morning Star",
+            "Ketch",
+            "1951",
+            "public",
+            "morning.png",
+            "ada@example.org"
+          ],
+          [
+            "Little Auk",
+            "Dinghy",
+            "1988",
+            "draft",
+            "auk.png",
+            "bo@example.org"
+          ],
+          [
+            "Grey Heron",
+            "Ketch",
+            "1964",
+            "public",
+            "heron.png",
+            "cy@example.org"
+          ]
+        ]
+      },
+      "settings": {
+        "title": "The old harbour",
+        "summary": "",
+        "look": "exhibition",
+        "scheme": "auto",
+        "accent": "#0d4a4d",
+        "tab": "#c6421a",
+        "views": [
+          "cards",
+          "table",
+          "gallery",
+          "timeline"
+        ],
+        "pageSize": 24,
+        "shortlist": true,
+        "letters": true,
+        "publish": {
+          "column": 3,
+          "values": [
+            "public"
+          ]
+        },
+        "slots": [
+          {
+            "source": 0,
+            "role": "title",
+            "card": true
+          },
+          {
+            "source": 1,
+            "role": "category",
+            "card": true
+          },
+          {
+            "source": 2,
+            "role": "range",
+            "card": true
+          },
+          {
+            "source": 3,
+            "role": "category",
+            "card": true
+          },
+          {
+            "source": 4,
+            "role": "picture",
+            "card": true
+          },
+          {
+            "source": 5,
+            "role": "hidden",
+            "card": false,
+            "because": "private"
+          }
+        ]
+      },
+      "origin": {
+        "kind": "file",
+        "name": "harbour boats.csv",
+        "worksheets": []
+      },
+      "album": {
+        "morning.png": {
+          "name": "morning.png",
+          "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAYAAABU1PscAAAAcUlEQVR4AeySwQkAIBDDxGncfxjX0RlKKCJE8HetXOLca52f7xyfHxd4LVADGoAE/EIQII5rACOEBRqAAHFcAxghLNAABIjjGsAIYYEGIEAcDwzgtyoFLlDBGpRqIIBVGdVABWtQqoEAVmVUAxWsQekFAAD//1yDSAIAAAAGSURBVAMASLBnMVb+GPYAAAAASUVORK5CYII=",
+          "width": 48,
+          "height": 32
+        },
+        "auk.png": {
+          "name": "auk.png",
+          "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAYAAABU1PscAAAAc0lEQVR4AeyS0QkAIRTDDue4iZzbvXSGEooIEfx7rbzE8c+1X77je/y4wG2BGtAAJOAXggBxXAMYISzQAASI4xrACGGBBiBAHNcARggLNAAB4nhgAL9VKXCBCtagVAMBrMqoBipYg1INBLAqoxqoYA1KDwAAAP//qdgH8gAAAAZJREFUAwDZj2fx51H+KgAAAABJRU5ErkJggg==",
+          "width": 48,
+          "height": 32
+        },
+        "heron.png": {
+          "name": "heron.png",
+          "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAYAAABU1PscAAAAc0lEQVR4AeyS0QkAIRTDDse5VZzRWXWGEooIEfx7rbzE8a+5X77je/y4wG2BGtAAJOAXggBxXAMYISzQAASI4xrACGGBBiBAHNcARggLNAAB4nhgAL9VKXCBCtagVAMBrMqoBipYg1INBLAqoxqoYA1KDwAAAP//ezY1ygAAAAZJREFUAwAMqWNxQ8/L9wAAAABJRU5ErkJggg==",
+          "width": 48,
+          "height": 32
+        }
+      },
+      "pictureSize": "medium",
+      "fresh": []
+    }
+  },
+  "editor-earlier": {
+    "sheet": {
+      "headers": [
+        "Boat",
+        "Type",
+        "Built",
+        "Status",
+        "Photo",
+        "Skipper mail"
+      ],
+      "rows": [
+        [
+          "Morning Star",
+          "Ketch",
+          "1951",
+          "public",
+          "morning.png",
+          "ada@example.org"
+        ],
+        [
+          "Little Auk",
+          "Dinghy",
+          "1988",
+          "draft",
+          "auk.png",
+          "bo@example.org"
+        ],
+        [
+          "Grey Heron",
+          "Ketch",
+          "1964",
+          "public",
+          "heron.png",
+          "cy@example.org"
+        ]
+      ]
+    },
+    "settings": {
+      "title": "The old shelf",
+      "summary": "",
+      "look": "exhibition",
+      "scheme": "auto",
+      "accent": "#0d4a4d",
+      "tab": "#c6421a",
+      "views": [
+        "cards",
+        "table",
+        "gallery",
+        "timeline"
+      ],
+      "pageSize": 24,
+      "shortlist": true,
+      "letters": true,
+      "publish": null,
+      "slots": [
+        {
+          "source": 0,
+          "role": "title",
+          "card": true
+        },
+        {
+          "source": 1,
+          "role": "category",
+          "card": true
+        },
+        {
+          "source": 2,
+          "role": "range",
+          "card": true
+        },
+        {
+          "source": 3,
+          "role": "category",
+          "card": true
+        },
+        {
+          "source": 4,
+          "role": "picture",
+          "card": true
+        },
+        {
+          "source": 5,
+          "role": "hidden",
+          "card": false,
+          "because": "private"
+        }
+      ]
+    },
+    "origin": {
+      "kind": "file",
+      "name": "old shelf.csv",
+      "worksheets": []
+    },
+    "album": {},
+    "pictureSize": "medium",
+    "fresh": []
+  }
+}

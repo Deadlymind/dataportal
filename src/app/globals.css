@@ -193,6 +193,20 @@ h4 {
   letter-spacing: -0.012em;
   text-wrap: balance;
 }
+/* On a phone a heading in one of these languages has room for a word of twenty letters. */
+@media (max-width: 600px) {
+  :root:is(:lang(de), :lang(nl), :lang(fr), :lang(es), :lang(pt), :lang(it), :lang(pl), :lang(ru), :lang(uk), :lang(tr), :lang(id)) {
+    h1 {
+      font-size: min(44px, 7.4vw) !important;
+    }
+    :is(h2, .turned h3):not(.chest h2) {
+      font-size: min(32px, 7.4vw) !important;
+    }
+    :is(.read, dialog) :is(h2, h3) {
+      font-size: min(26px, 7.4vw) !important;
+    }
+  }
+}
 p {
   text-wrap: pretty;
 }

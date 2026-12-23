@@ -210,6 +210,11 @@ const base = `
 .dp td .keep span{display:none}
 .dp :is(thead td,td[data-as=keep]){position:sticky;inset-inline-end:0;padding-inline:5px;background:var(--row);box-shadow:inset 1px 0 var(--line)}
 .dp[dir=rtl] :is(thead td,td[data-as=keep]){box-shadow:inset -1px 0 var(--line)}
+.frame{--deep:color-mix(in srgb,var(--ink) 30%,transparent)}
+.frame[data-more]:not(:has(td[data-as=keep])){box-shadow:inset -18px 0 14px -14px var(--deep)}
+.dp[dir=rtl] .frame[data-more]:not(:has(td[data-as=keep])){box-shadow:inset 18px 0 14px -14px var(--deep)}
+.dp .frame[data-more] :is(thead td,td[data-as=keep]){box-shadow:inset 1px 0 var(--line),-14px 0 14px -8px var(--deep)}
+.dp[dir=rtl] .frame[data-more] :is(thead td,td[data-as=keep]){box-shadow:inset -1px 0 var(--line),14px 0 14px -8px var(--deep)}
 .dp tr:hover td[data-as=keep]{background:var(--tint)}
 .thumb{width:40px;height:40px;flex:none;object-fit:cover}
 
@@ -418,6 +423,7 @@ const paper = `
 .dp.dp .body{display:block;padding:9pt 0 0}
 .dp.dp :is(.results,.bar){display:block;margin:0;padding:0}
 .dp.dp .results>*{margin-top:0}
+.dp.dp .cut{margin-bottom:9pt}
 .dp.dp .count{margin-top:0;font-size:11pt}
 .dp.dp .count strong{font-size:15pt}
 .dp.dp .results>.set{display:block;margin:5pt 0 0}

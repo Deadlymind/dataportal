@@ -15,8 +15,8 @@ export type Port = {
   /** The shortlist, as addresses of entries. */
   kept: () => string[];
   keep: (slugs: string[]) => void;
-  /** A link others can open. */
-  link: (address: string) => string;
+  /** A link others can open. null: nobody else can get here, because the page lies on a disk. */
+  link: ((address: string) => string) | null;
   /** Where the page is scrolled to, and going there. */
   scroll: (to?: number) => number;
   copy: (text: string) => void;
@@ -39,7 +39,7 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
   let portal: Portal = make.createPortal(page.data);
   let views: Views = make.createViews(portal, page.labels, page.options, port.level);
   const rowsOf = (slugs: readonly string[]) => slugs.map((slug) => portal.slugs.indexOf(slug)).filter((row) => row >= 0);
-  let state: State = { query: portal.parse(port.read()), kept: rowsOf(port.kept()), open: false, more: [] };
+  let state: State = { query: portal.parse(port.read()), kept: rowsOf(port.kept()), open: false, more: [], local: !port.link };
   const places = new Map<string, number>();
   let left = -1;
   let waiting = 0;
@@ -92,27 +92,42 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
     adapt(host, next.content);
     // What was pressed may have moved or be gone, like a filter that was taken off. Then the keyboard goes on at the results.
     if (mine && active() !== mine) (host.contains(mine) ? mine : host.querySelector<HTMLElement>("[data-focus], .count"))?.focus({ preventScroll: true });
+    edge();
+    if (port.level === 1) document.title = name();
+  };
+  /** A table that goes on behind its edge says so there. */
+  const edge = () => {
+    for (const frame of host.querySelectorAll<HTMLElement>(".frame")) frame.toggleAttribute("data-more", frame.scrollWidth - frame.clientWidth - Math.abs(frame.scrollLeft) > 3);
+  };
+  /** What stands in the tab, in the history and on a bookmark: the open entry first. */
+  const name = () => {
+    const { entry, list } = state.query;
+    const { title } = page.options;
+    return entry >= 0 ? `${views.titleOf(entry)} | ${title}` : list ? `${page.labels.shortlist} | ${title}` : title;
   };
   const dressHost = () => {
-    const { look, scheme, title } = page.options;
+    const { look, scheme } = page.options;
     host.lang = page.data.lang;
     host.dir = page.data.rtl ? "rtl" : "ltr";
     host.dataset.look = look;
     host.dataset.scheme = scheme;
-    if (port.level === 1) document.title = title;
   };
 
   /* Moving around */
 
+  /** Whether another page is open: an entry, the shortlist or the results. */
+  const turned = (before: Query, query: Query) => query.entry !== before.entry || (query.list === null) !== (before.list === null);
+  /** `push` makes it a step that "Back" undoes. A tick, an order and a layout are steps, typing and dragging are none. */
   const show = (query: Query, push: boolean) => {
     const before = state.query;
-    const away = query.entry !== before.entry || (query.list === null) !== (before.list === null);
+    const away = turned(before, query);
+    const address = portal.address(query);
     if (away) {
       places.set(portal.address(before), port.scroll());
       if (before.entry >= 0) left = before.entry;
     }
     state = { ...state, query, open: away ? false : state.open };
-    port.write(portal.address(query), push || away);
+    port.write(address, (push || away) && address !== portal.address(before));
     if (away) arrive();
     else waiting ||= requestAnimationFrame(draw);
   };
@@ -158,7 +173,7 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
       if (port.level === 1 && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
       event.preventDefault();
       const how = link.dataset.go;
-      show(portal.parse(link.getAttribute("href") ?? ""), how === "top" || how === "new");
+      show(portal.parse(link.getAttribute("href") ?? ""), true);
       if (how === "top") {
         draw();
         top();
@@ -195,7 +210,7 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
         port.copy(views.text(listed));
         return done(button);
       case "link":
-        port.copy(port.link(portal.address(query.entry >= 0 ? { ...portal.blank(), entry: query.entry } : query)));
+        if (port.link) port.copy(port.link(portal.address(query.entry >= 0 ? { ...portal.blank(), entry: query.entry } : query)));
         return done(button);
     }
   };
@@ -220,14 +235,14 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
     if (!(field instanceof HTMLInputElement)) return;
     const { act, pick, range, limit } = field.dataset;
     if (act === "words") show({ ...results(state.query), words: field.value }, false);
-    else if (pick) show(portal.pick(state.query, pick, field.value), false);
+    else if (pick) show(portal.pick(state.query, pick, field.value), true);
     else if (range) setLimit(field, range);
     // A date is one with the first digit of its year already. So its field is left alone until it is finished.
     else if (limit && field.type === "date") setLimit(field, limit);
   };
   const change = (event: Event) => {
     const field = event.target;
-    if (field instanceof HTMLSelectElement) show({ ...state.query, sort: field.value, page: 1 }, false);
+    if (field instanceof HTMLSelectElement) show({ ...state.query, sort: field.value, page: 1 }, true);
     if (field instanceof HTMLInputElement && field.type === "number" && field.dataset.limit) {
       setLimit(field, field.dataset.limit);
       cancelAnimationFrame(waiting);
@@ -257,7 +272,9 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
     const before = state.query;
     if (before.entry >= 0) left = before.entry;
     state = { ...state, query: portal.parse(port.read()) };
-    arrive();
+    // A filter that is taken back changes the results in front of the visitor. Eye and keyboard stay where they are.
+    if (turned(before, state.query)) arrive();
+    else draw();
   };
 
   dressHost();
@@ -267,8 +284,11 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
   host.addEventListener("input", input);
   host.addEventListener("change", change);
   host.addEventListener("focusout", leave);
+  host.addEventListener("scroll", edge, true);
   keys.addEventListener("keydown", press as EventListener);
   const stop = port.listen(travel);
+  const watcher = new ResizeObserver(edge);
+  watcher.observe(host);
 
   return {
     update(next) {
@@ -292,12 +312,14 @@ export function mountPortal(make: Parts, host: HTMLElement, first: PortalPage, p
     },
     destroy() {
       stop();
+      watcher.disconnect();
       cancelAnimationFrame(waiting);
       clearTimeout(resting);
       host.removeEventListener("click", click);
       host.removeEventListener("input", input);
       host.removeEventListener("change", change);
       host.removeEventListener("focusout", leave);
+      host.removeEventListener("scroll", edge, true);
       keys.removeEventListener("keydown", press as EventListener);
     },
   };
@@ -357,7 +379,7 @@ export function startPortal(make: Parts & { mountPortal: typeof mountPortal }, p
         localStorage.setItem(shelf, JSON.stringify(slugs));
       } catch {}
     },
-    link: (address) => location.href.replace(/#.*$/, "") + address,
+    link: /^http/.test(location.protocol) ? (address) => location.href.replace(/#.*$/, "") + address : null,
     scroll(to) {
       if (to !== undefined) window.scrollTo(0, to);
       return window.scrollY;

@@ -2,6 +2,7 @@
 import type { CellObject, WorkBook } from "xlsx";
 import { DataError, headed, limits, toSheet } from "./table";
 import type { Sheet } from "./types";
+import { shownNumber } from "./values";
 
 /* Text */
 
@@ -142,8 +143,20 @@ export const visibleSheets = (book: WorkBook): string[] => book.SheetNames.filte
 /** A number as a cell without a format shows it: whole numbers in full, others without the noise of the arithmetic. */
 const general = (value: number): string => String(Number.isInteger(value) ? value : Number(value.toPrecision(11)));
 
+/** The reader writes all numbers the English way. People see them in their workbook as their own language does. */
+function signsOf(language?: string): (text: string) => string {
+  const parts = new Intl.NumberFormat(language, { numberingSystem: "latn" }).formatToParts(1234567.5);
+  const sign = (type: "group" | "decimal") => parts.find((part) => part.type === type)?.value ?? "";
+  const [group, decimal] = [sign("group"), sign("decimal")];
+  if (group === "," && decimal === ".") return (text) => text;
+  return (text) => text.replace(/\d[\d,]*(?:\.\d+)?/g, (number) => number.replace(/[,.]/g, (mark) => (mark === "," ? group : decimal)));
+}
+
 /** Excel writes this format as the country of the reader does, so a fixed text would be wrong. */
 const localDate = /^m\/d\/yy( h:mm)?$/i;
+
+type Shown = { text: string; day: number | null; amount: number | null };
+const nothing: Shown = { text: "", day: null, amount: null };
 
 export async function getSheet(book: WorkBook, name: string, language?: string): Promise<Sheet> {
   const { utils, SSF } = await import("xlsx");
@@ -155,31 +168,63 @@ export async function getSheet(book: WorkBook, name: string, language?: string):
   if (e.r - s.r > limits.rows || e.c - s.c >= limits.columns || (e.r - s.r + 1) * (e.c - s.c + 1) > limits.cells) throw new DataError("Use a sheet with up to 10,000 records, 80 columns and 300,000 cells.");
   const shift = book.Workbook?.WBProps?.date1904 ? 1462 : 0;
   const short = new Intl.DateTimeFormat(language, { dateStyle: "short", timeZone: "UTC" });
-  const lines: string[][] = [];
-  const days: (number | null)[][] = [];
+  const local = signsOf(language);
+  const filled = (r: number, c: number) => {
+    const { v } = (sheet[utils.encode_cell({ r, c })] ?? {}) as Partial<CellObject>;
+    return v !== undefined && v !== null && v !== "";
+  };
+  const across = Array.from({ length: e.c - s.c + 1 }, (_, at) => s.c + at);
+  const down = Array.from({ length: e.r - s.r + 1 }, (_, at) => s.r + at);
+  const places = across.filter((c) => !sheet["!cols"]?.[c]?.hidden);
+  const lines: Shown[][] = [];
+  /** Where each line stands in the workbook. */
+  const origins: number[] = [];
   let letters = 0;
-  for (let r = s.r; r <= e.r; r += 1) {
+  for (const r of down) {
     if (sheet["!rows"]?.[r]?.hidden) continue;
-    const row: string[] = [];
-    const dated: (number | null)[] = [];
-    for (let c = s.c; c <= e.c; c += 1) {
-      if (sheet["!cols"]?.[c]?.hidden) continue;
-      const cell = sheet[utils.encode_cell({ r, c })] as CellObject | undefined;
-      const [value, day] = textOf(cell);
-      letters += value.length;
-      if (letters > limits.letters) throw new DataError("Limit a sheet to 8 million characters.");
-      row.push(value.trim());
-      dated.push(day);
-    }
-    if (!row.some(Boolean)) continue;
-    lines.push(row);
-    days.push(dated);
+    const line = places.map((c) => shown(sheet[utils.encode_cell({ r, c })]));
+    letters += line.reduce((sum, { text }) => sum + text.length, 0);
+    if (letters > limits.letters) throw new DataError("Limit a sheet to 8 million characters.");
+    if (!line.some(({ text }) => text)) continue;
+    lines.push(line);
+    origins.push(r);
   }
-  const table = toSheet(lines);
-  const dates = days.slice(1 + (table.above?.length ?? 0));
-  const withDates = table.headers.flatMap((_, column) => (dates.some((row) => row[column] !== null && row[column] !== undefined) ? [column] : []));
-  return withDates.length ? { ...table, days: Object.fromEntries(withDates.map((column) => [column, dates.map((row) => row[column] ?? null)])) } : table;
+  const table = toSheet(lines.map((line) => line.map(({ text }) => text)));
+  const first = 1 + (table.above?.length ?? 0);
+  const body = lines.slice(first);
+  // A cell merged over several rows stands in the first of them only, but it is meant for all.
+  for (const { s: start, e: end } of sheet["!merges"] ?? []) {
+    const column = places.indexOf(start.c);
+    if (end.r === start.r || column < 0 || column >= table.headers.length || start.r <= origins[first - 1]) continue;
+    const cell = shown(sheet[utils.encode_cell(start)]);
+    origins.slice(first).forEach((r, row) => {
+      if (r <= start.r || r > end.r) return;
+      table.rows[row][column] = cell.text;
+      body[row][column] = cell;
+    });
+  }
+  const known = (what: "day" | "amount") => {
+    const own = table.headers.flatMap((_, column) => (body.some((line) => (line[column]?.[what] ?? null) !== null) ? [column] : []));
+    return own.length ? Object.fromEntries(own.map((column) => [column, body.map((line) => line[column]?.[what] ?? null)])) : undefined;
+  };
+  const days = known("day");
+  const amounts = known("amount");
+  const left = {
+    rows: down.filter((r) => sheet["!rows"]?.[r]?.hidden && places.some((c) => filled(r, c))).length,
+    columns: across.filter((c) => sheet["!cols"]?.[c]?.hidden && down.some((r) => filled(r, c))).length,
+  };
+  return { ...table, ...(days ? { days } : {}), ...(amounts ? { amounts } : {}), ...(left.rows || left.columns ? { left } : {}) };
 
+  function shown(cell: CellObject | undefined): Shown {
+    if (!cell) return nothing;
+    const [text, day] = textOf(cell);
+    const amount = cell.t === "n" && day === null && !isTime(cell) ? (shownNumber(text) ?? Number(cell.v)) : null;
+    return { text: (amount === null ? text : local(text)).trim(), day, amount };
+  }
+  /** Times of day are texts. */
+  function isTime({ z }: CellObject): boolean {
+    return Boolean(z && z !== "General" && SSF.is_date(String(z)));
+  }
   function textOf(cell: CellObject | undefined): [text: string, day: number | null] {
     if (cell?.v === undefined || cell.v === null) return ["", null];
     if (cell.t !== "n" || typeof cell.v !== "number") return [utils.format_cell(cell), null];

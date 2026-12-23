@@ -69,6 +69,36 @@ it("sorts numbers as numbers and puts empty cells last, both ways", () => {
   expect(find("#sort=colour").at(-1)).toBe(4);
 });
 
+it("sorts texts by what they mean, where the letters would mislead", () => {
+  const prices = ["1,200", "80", "on request", "950", "", "10,500"];
+  const shop = createPortal({ ...data, columns: [column("Name", "title"), column("Price", "text", { sorts: [1200, 80, null, 950, null, 10500] })], rows: prices.map((price, at) => [`N${at}`, price]), slugs: prices.map((_, at) => `n${at}`) });
+  const order = (sort: string) => shop.ordered(sort).map((row) => prices[row]);
+  expect(order("price")).toEqual(["80", "950", "1,200", "10,500", "on request", ""]);
+  expect(order("-price")).toEqual(["10,500", "1,200", "950", "80", "on request", ""]);
+});
+
+it("puts the values of a filter into their order too", () => {
+  const days = ["01.02.2024", "15.01.2023", "03.12.2022", "15.01.2023"];
+  const { facets } = createPortal({ ...data, columns: [column("Name", "title"), column("Day", "category", { sorts: [19754, 19372, 19329, 19372] })], rows: days.map((one, at) => [`N${at}`, one]), slugs: days.map((_, at) => `n${at}`) });
+  expect(facets[0].ranked.map((at) => facets[0].values[at].text)).toEqual(["03.12.2022", "15.01.2023", "01.02.2024"]);
+});
+
+it("follows the chosen order inside each step of the timeline", () => {
+  const years = [1931, 1958, 1987, 1935, 2004, 1952];
+  const names = ["Fir", "Elm", "Oak", "Ash", "Yew", "Box"];
+  const wood = createPortal({ ...data, columns: [column("Name", "title"), column("Year", "number", { values: years, plain: true })], rows: names.map((name, at) => [name, String(years[at])]), slugs: names });
+  const line = (sort: string) => wood.periods(wood.survey({ ...wood.blank(), sort }, true).rows).map(({ name, rows }) => `${name}: ${rows.map((row) => names[row])}`);
+  expect(line("")).toEqual(["1930–1939: Fir,Ash", "1950–1959: Box,Elm", "1980–1989: Oak", "2000–2009: Yew"]);
+  expect(line("name")).toEqual(["1930–1939: Ash,Fir", "1950–1959: Box,Elm", "1980–1989: Oak", "2000–2009: Yew"]);
+  expect(line("-name")).toEqual(["1930–1939: Fir,Ash", "1950–1959: Elm,Box", "1980–1989: Oak", "2000–2009: Yew"]);
+  expect(line("-year")).toEqual(["2000–2009: Yew", "1980–1989: Oak", "1950–1959: Elm,Box", "1930–1939: Ash,Fir"]);
+});
+
+it("writes hundredths in full and whole amounts without them", () => {
+  const price = column("Price", "number", { step: 0.01, before: "€" });
+  expect([12.5, 7, 1234.05].map((value) => portal.inWords(value, price))).toEqual(["€12.50", "€7", "€1,234.05"]);
+});
+
 it("writes everything into the address and reads it back", () => {
   const address = '#q=red+"a b"&kind=Stick&kind=Folding&year=1931..1960&sort=-year&view=gallery&page=2&entry=zebra-9';
   const query = portal.parse(address);

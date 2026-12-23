@@ -22,10 +22,10 @@ type Drawer = "columns" | "page" | "table";
 type Door = "page" | "cells";
 
 export function Editor() {
-  const bench = useProject();
+  const [drawer, setDrawer] = useState<Drawer | null>("columns");
+  const bench = useProject(() => setDrawer("table"));
   const { project, page, take, weight, busy } = bench;
   const [ready, setReady] = useState(false);
-  const [drawer, setDrawer] = useState<Drawer | null>("columns");
   const [door, setDoor] = useState<Door>("page");
   const [device, setDevice] = useState<Device>("desktop");
   const [lit, setLit] = useState<number | null>(null);
