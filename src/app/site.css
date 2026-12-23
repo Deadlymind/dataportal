@@ -337,6 +337,12 @@
     display: none;
   }
 }
+/* Russian and Ukrainian words are long, and the button for the other design stands beside them. */
+@media (max-width: 1320px) {
+  html:is([lang="ru"], [lang="uk"]) .site-guide span {
+    display: none;
+  }
+}
 @media (max-width: 950px) {
   .site-nav {
     display: none;
