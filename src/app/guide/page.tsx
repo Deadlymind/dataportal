@@ -55,7 +55,7 @@ export default function Guide() {
           <ul className="points">
             <li>Put it on any web space, or send it by mail.</li>
             <li>Open it from a disk or a USB stick. It works without a connection.</li>
-            <li>Every search has an address. Copy it from the address bar and others see the same entries.</li>
+            <li>Once the page is on the web, every search has an address. Copy it from the address bar and others see the same entries.</li>
           </ul>
         </div>
       </section>

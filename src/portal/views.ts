@@ -162,7 +162,7 @@ export function createViews(portal: Portal, labels: Labels, options: PageOptions
       const place = (value: number) => (high > low ? ((value - low) / (high - low)) * 100 : 0);
       const type = column.role === "date" ? "date" : "number";
       // On the right half the lower handle lies on top. Where both meet at the end, it is the one that can still move.
-      const slider = (end: "low" | "high", value: number, name: string) => html`<input type="range" min="${low}" max="${high}" step="${step}" value="${value}" data-range="${column.key}" data-end="${end}" aria-label="${`${column.name}, ${name}`}" aria-valuetext="${portal.inWords(value, column)}"${raw(end === "low" && place(value) > 50 ? ' style="z-index:1"' : "")}>`;
+      const slider = (end: "low" | "high", value: number, name: string) => html`<input type="range" min="${low}" max="${high}" step="${step}" value="${value}" data-range="${column.key}" data-end="${end}" aria-label="${name}" aria-valuetext="${portal.inWords(value, column)}"${raw(end === "low" && place(value) > 50 ? ' style="z-index:1"' : "")}>`;
       const field = (end: "low" | "high", value: number, name: string) => html`<label><span>${name}</span><input type="${type}" min="${portal.written(low, column)}" max="${portal.written(high, column)}"${raw(type === "number" ? ` step="${step === 1 ? 1 : "any"}" inputmode="decimal"` : "")} value="${portal.written(value, column)}" data-limit="${column.key}" data-end="${end}"></label>`;
       return html`<fieldset class="range" data-key="r-${column.key}" data-c="${column.source ?? ""}"><legend>${column.name}</legend>${
         high > low

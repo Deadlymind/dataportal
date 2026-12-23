@@ -67,7 +67,7 @@ export function Span({ portal, extent, bins, range, onRange, from, to }: Props) 
         max={high}
         step={step}
         value={value}
-        aria-label={`${column.name}, ${side === "low" ? from : to}`}
+        aria-label={side === "low" ? from : to}
         aria-valuetext={portal.inWords(value, column)}
         // On the right half the lower handle lies on top. Where both meet at the end, it is the one that can still move.
         style={side === "low" && place(value) > 50 ? { zIndex: 1 } : undefined}

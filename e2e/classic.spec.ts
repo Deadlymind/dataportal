@@ -108,7 +108,8 @@ test("an address with a search opens the new design for somebody who was never h
   await field(page).fill("night");
   await page.getByRole("button", { name: "Copy link" }).click();
   const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(link).toContain(`${home}/?look=new#q=night`);
+  // The language of the address goes along, because the words of a search belong to it.
+  expect(link).toContain(`${home}/?lang=en&look=new#q=night`);
   const elsewhere = await browser.newContext({ baseURL: home, ignoreHTTPSErrors: true, serviceWorkers: "block" });
   const friend = await elsewhere.newPage();
   await friend.goto(link);
