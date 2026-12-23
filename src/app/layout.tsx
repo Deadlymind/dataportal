@@ -1,3 +1,4 @@
+import { DesignArrives } from "@/design/arrive";
 import { LanguageRuntime } from "./language";
 import type { Metadata } from "next";
 import "@fontsource-variable/dm-sans/index.css";
@@ -5,6 +6,7 @@ import "@fontsource-variable/space-grotesk/index.css";
 import "./globals.css";
 import { product as p } from "./product";
 import { Shell } from "./chrome";
+import { SharedSearch } from "./shared-search";
 export const metadata: Metadata = {
   metadataBase: new URL(p.url),
   title: p.name + " — " + p.headline.replace(/\.$/, ""),
@@ -21,6 +23,10 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <DesignArrives here="classic" />
+        <SharedSearch />
+      </head>
       <body>
         <Shell>{children}</Shell>
         <LanguageRuntime />
