@@ -1,32 +1,27 @@
-import type { Metadata, Viewport } from "next";
-import { fontClasses } from "@/fonts";
-import { Arrive } from "@/kit/Arrive";
-import { card, product } from "@/site/product";
-import { Shell } from "@/site/shell";
 import { LanguageRuntime } from "./language";
+import type { Metadata } from "next";
+import "@fontsource-variable/dm-sans/index.css";
+import "@fontsource-variable/space-grotesk/index.css";
 import "./globals.css";
-
+import { product as p } from "./product";
+import { Shell } from "./chrome";
 export const metadata: Metadata = {
-  metadataBase: new URL(product.url),
-  title: `${product.name} — ${product.headline.replace(/\.$/, "")}`,
-  description: product.guide,
+  metadataBase: new URL(p.url),
+  title: p.name + " — " + p.headline.replace(/\.$/, ""),
+  description: p.guide,
   alternates: { canonical: "/" },
-  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "any" }], apple: "/icons/apple.png" },
-  openGraph: { title: product.name, description: product.headline, url: product.url, type: "website", siteName: product.name, images: [card] },
-  twitter: { card: "summary_large_image", images: [card.url] },
+  openGraph: {
+    title: p.name,
+    description: p.headline,
+    url: p.url,
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#dfe4e1" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b2527" },
-  ],
-};
-
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={fontClasses} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body>
-        <Arrive />
         <Shell>{children}</Shell>
         <LanguageRuntime />
       </body>
