@@ -1,6 +1,8 @@
 /* The page lies in the open cabinet: dark around it, nothing on it. */
 .stage {
   display: grid;
+  /* A long address of the page is cut short instead of making the preview wider than the screen. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   min-height: 0;

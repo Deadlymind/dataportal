@@ -715,3 +715,15 @@
     width: 100%;
   }
 }
+/* The smallest phones: “Çekmeceler” and “Cassetti” stay whole. */
+@media (max-width: 374px) {
+  .doors button {
+    gap: 6px;
+    padding-inline: 8px;
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+  .doors button svg {
+    flex: none;
+  }
+}
