@@ -197,13 +197,21 @@ h4 {
 @media (max-width: 600px) {
   :root:is(:lang(de), :lang(nl), :lang(fr), :lang(es), :lang(pt), :lang(it), :lang(pl), :lang(ru), :lang(uk), :lang(tr), :lang(id)) {
     h1 {
-      font-size: min(44px, 7.4vw) !important;
+      max-width: none !important;
+      font-size: min(42px, 7vw) !important;
     }
-    :is(h2, .turned h3):not(.chest h2) {
-      font-size: min(32px, 7.4vw) !important;
+    h2:not(.chest h2) {
+      font-size: min(32px, 7vw) !important;
     }
     :is(.read, dialog) :is(h2, h3) {
-      font-size: min(26px, 7.4vw) !important;
+      font-size: min(26px, 7vw) !important;
+    }
+    :is(.turned, .trace-card) h3 {
+      font-size: min(26px, 6vw) !important;
+    }
+    .asked summary {
+      gap: 14px;
+      font-size: min(21px, 5.8vw) !important;
     }
   }
 }
