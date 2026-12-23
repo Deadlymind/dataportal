@@ -349,8 +349,10 @@ export function profileOf(all: readonly string[], language: string, days?: reado
   const start = all.slice(0, 1500);
   const cells = start.filter(Boolean);
   const [, , different] = most(cells);
-  const average = cells.reduce((sum, cell) => sum + cell.length, 0) / Math.max(1, cells.length);
   const longest = cells.reduce((length, cell) => Math.max(length, cell.length), 0);
+  // One cell that is far too long says nothing about its column, so the longest one does not count.
+  const others = cells.length > 3 ? cells.length - 1 : cells.length;
+  const average = (cells.reduce((sum, cell) => sum + cell.length, 0) - (others < cells.length ? longest : 0)) / Math.max(1, others);
   const base = { filled: cells.length, different, average, longest, plain: false, split: "" };
   if (!cells.length) return { ...base, kind: "empty" };
   const share = (test: (cell: string) => boolean) => cells.filter(test).length / cells.length;

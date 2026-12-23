@@ -210,11 +210,13 @@ const base = `
 .dp td .keep span{display:none}
 .dp :is(thead td,td[data-as=keep]){position:sticky;inset-inline-end:0;padding-inline:5px;background:var(--row);box-shadow:inset 1px 0 var(--line)}
 .dp[dir=rtl] :is(thead td,td[data-as=keep]){box-shadow:inset -1px 0 var(--line)}
+@media screen{
 .frame{--deep:color-mix(in srgb,var(--ink) 30%,transparent)}
 .frame[data-more]:not(:has(td[data-as=keep])){box-shadow:inset -18px 0 14px -14px var(--deep)}
 .dp[dir=rtl] .frame[data-more]:not(:has(td[data-as=keep])){box-shadow:inset 18px 0 14px -14px var(--deep)}
-.dp .frame[data-more] :is(thead td,td[data-as=keep]){box-shadow:inset 1px 0 var(--line),-14px 0 14px -8px var(--deep)}
-.dp[dir=rtl] .frame[data-more] :is(thead td,td[data-as=keep]){box-shadow:inset -1px 0 var(--line),14px 0 14px -8px var(--deep)}
+.dp .frame[data-more] :is(thead td,td[data-as=keep])::before{content:"";position:absolute;inset-block:0;inset-inline-end:100%;width:16px;background:linear-gradient(to right,transparent,var(--deep));pointer-events:none}
+.dp[dir=rtl] .frame[data-more] :is(thead td,td[data-as=keep])::before{background:linear-gradient(to left,transparent,var(--deep))}
+}
 .dp tr:hover td[data-as=keep]{background:var(--tint)}
 .thumb{width:40px;height:40px;flex:none;object-fit:cover}
 

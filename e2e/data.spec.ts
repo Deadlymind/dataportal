@@ -146,10 +146,10 @@ test("nothing in a cell can run, and odd signs stay what they are", async ({ pag
 
 test("asks what 1.250 means, sorts amounts as amounts and names what it cannot read", async ({ page }) => {
   await openEditor(page);
-  await openFile(page, csv("ship chandler.csv", ["Thing;Weight;Made;Price", "Anchor;1.250 kg;c. 1890;1.200,00 €", "Bell;2.500 kg;1901;80,50 €", "Cleat;4.750 kg;1950;950,00 €", "Dory;3.000 kg;2024;10.500,00 €"]));
+  await openFile(page, csv("ship chandler.csv", ["Thing;Weight;Made;Price", "Anchor;1.250 kg;c. 1890;1.200,00 €", "Bell;2.500 kg;1901;80,50 €", "Cleat;4.750 kg;1950;950,00 €", "Dory;3.000 kg;2024;10.500,00 €", "Ensign;2.250 kg;1977;25,00 €", "Fender;1.750 kg;1988;12,90 €"]));
   await expect(portal(page).locator(".site")).toHaveText("Ship chandler");
   const limits = (key: string) => portal(page).locator(`fieldset[data-key="r-${key}"] input[type="number"]`).evaluateAll((all) => all.map((one) => Number((one as HTMLInputElement).value)));
-  expect(await limits("price")).toEqual([80.5, 10_500]);
+  expect(await limits("price")).toEqual([12.9, 10_500]);
   expect(await limits("weight")).toEqual([1.25, 4.75]);
   await page.locator(".strip-name", { hasText: "Weight" }).click();
   const question = page.getByLabel("1.250 means");
@@ -170,8 +170,7 @@ test("asks what 1.250 means, sorts amounts as amounts and names what it cannot r
   // As a text the prices still stand in the order of their amounts.
   await use(page, "Price", "text");
   await portal(page).locator("select").selectOption({ label: "Price, ascending" });
-  await expect(portal(page).locator(".card .title").first()).toHaveText("Bell");
-  expect(await portal(page).locator(".card .title").allTextContents()).toEqual(["Bell", "Cleat", "Anchor", "Dory"]);
+  await expect(portal(page).locator(".card .title")).toHaveText(["Fender", "Ensign", "Bell", "Cleat", "Anchor", "Dory"]);
 });
 
 test("a new version publishes nothing that nobody has decided about", async ({ page }) => {
@@ -383,9 +382,13 @@ test("a table that is wider than a phone shows that it goes on", async ({ page, 
   await settle(visitor);
   const frame = visitor.locator(".frame");
   await expect(frame).toHaveAttribute("data-more", "");
+  // A shadow where the table goes under the column that stays. Cells of such a table cast none by themselves.
+  const shadow = () => frame.locator("td[data-as=keep]").first().evaluate((cell) => getComputedStyle(cell, "::before").backgroundImage);
+  expect(await shadow()).toContain("gradient");
   await shoot(visitor, "page-phone-table-more");
   await frame.evaluate((one) => one.scrollTo({ left: one.scrollWidth, behavior: "instant" }));
   await expect(frame).not.toHaveAttribute("data-more");
+  expect(await shadow()).toBe("none");
   await shoot(visitor, "page-phone-table-end");
 });
 
@@ -404,10 +407,11 @@ test("the address of the wall and its link open this design for everybody", asyn
   await expect(friend.locator("[data-search-field]")).toHaveValue("rain");
   await expect(friend.locator(".turned h3")).toHaveText("Professor Duck");
   await expect.poll(() => friend.url()).toContain("?look=new#");
-  // The language somebody has chosen in the address stays in it, and an empty search needs no design.
-  await friend.goto("/?lang=en#q=rain");
+  // What else stands in the address stays in it, and a wall without a search needs no design.
+  await friend.goto("/?from=letter#q=rain");
+  await expect.poll(() => friend.url()).toContain("/?from=letter&look=new#q=rain");
   await friend.getByRole("textbox", { name: "Search all fields" }).fill("");
-  await expect.poll(() => new URL(friend.url()).search).toBe("?lang=en");
+  await expect.poll(() => new URL(friend.url()).search + new URL(friend.url()).hash).toBe("?from=letter");
   await friend.close();
 });
 

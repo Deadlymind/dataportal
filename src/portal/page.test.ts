@@ -31,6 +31,13 @@ it("hides what is nobody's business, in every language of the headings", () => {
   for (const heading of ["Price", "Preis", "International", "Interval", "ISBN"]) expect(hidden(heading, "12", "15", "9", "31"), heading).toBeUndefined();
 });
 
+it("lets one cell that is far too long decide nothing about its column", () => {
+  const table = (first: string) => parseText(`Name\tKind\tRemark\n${[first, "Bell", "Cleat", "Dory", "Ensign"].map((name, at) => `${name}\t${at % 2 ? "Brass" : "Iron"}\tRemark ${at}`).join("\n")}`, "\t");
+  const roles = (first: string) => suggest(table(first), "en").map(({ role }) => role);
+  expect(roles("Anchor")).toEqual(["title", "category", "text"]);
+  expect(roles("Long".repeat(1250))).toEqual(["title", "category", "text"]);
+});
+
 it("does not take prices for years", () => {
   const sheet = (heading: string) => parseText(`Name,${heading}\nA,1200\nB,1500\nC,1850\nD,2400`);
   for (const [heading, plain] of [["Price", false], ["Thing", false], ["Built", true]] as const) {
