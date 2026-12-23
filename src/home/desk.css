@@ -252,3 +252,14 @@
     border-top: 1px solid var(--line);
   }
 }
+@media (max-width: 560px) {
+  html:not([lang="en"]) .turned dl div {
+    grid-template-columns: minmax(86px, 0.36fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@media (max-width: 350px) {
+  html:not([lang="en"]) .turned dl div {
+    font-size: 17px;
+  }
+}

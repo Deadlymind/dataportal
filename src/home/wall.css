@@ -727,3 +727,20 @@
     flex: none;
   }
 }
+/* On a phone two tabs share a line, each as wide as its word needs: "Binnenstebuiten". */
+@media (max-width: 560px) {
+  html:not([lang="en"]) .asking-tabs {
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
+  }
+  html:not([lang="en"]) .asking-tabs button {
+    gap: 8px;
+    padding-inline: 10px;
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+}
+@media (max-width: 350px) {
+  html:not([lang="en"]) .asking-tabs button {
+    font-size: 16px;
+  }
+}
