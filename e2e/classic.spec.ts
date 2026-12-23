@@ -53,6 +53,8 @@ test("a page that somebody took away works alone, whichever design made it, and 
   await openFile(page, boats);
   await expect(portal(page).locator(".site")).toHaveText("Harbour boats");
   const modern = await download(page);
+  // It fetches its typefaces from this site, which now has the files of two designs.
+  expect(modern.html).toContain('@font-face{font-family:"Montagu Slab"');
 
   const visitor = await context.newPage();
   const faults = listen(visitor);

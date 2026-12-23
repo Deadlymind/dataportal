@@ -26,6 +26,12 @@ A spreadsheet goes in, a catalogue comes out: one HTML file that anyone can sear
 - Compares the next version of a table with the open one: new, changed, gone. Settings stay, also for columns with a new heading, and no row goes out that you have not decided about.
 - Undo and redo for everything, keyboard shortcuts, and a draft that is there again next time.
 
+## Two designs
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and this new one. The button in the header changes between them, and a cookie remembers the choice. The branch `new-design` holds the finished state of the new design, [`main`](https://github.com/Deadlymind/dataportal/tree/main) the classic one. `.github/workflows/publish.yml` on `main` builds both and publishes them together, and `src/design/` explains how the change works.
+
+An address with a search in it opens the new design for everybody. The classic design keeps no work, so there is nothing to take over from it. Finished pages belong to neither: they carry their own program and never ask for this site.
+
 ## Privacy
 
 Files are read, changed and written in the browser. There is no account, no analytics and no upload. A cookie remembers which of the two designs of this site you chose, and nothing else. The draft stays in the storage of the browser and can be cleared on the privacy page. One exception is yours to decide: pictures that you leave at their web address are loaded from there.
@@ -53,4 +59,4 @@ npm run check      # lint, types, unit tests and the static build in out/
 npm run e2e        # browser tests against out/, with Playwright and Chrome
 ```
 
-A push to `main` runs the checks and publishes `out/` to the live site.
+A push to `main` builds both designs, tries them in a browser and publishes them.
