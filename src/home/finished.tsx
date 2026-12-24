@@ -38,7 +38,8 @@ function useInView<Box extends HTMLElement>() {
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     if (!box.current) return;
-    const watcher = new IntersectionObserver(([entry]) => setSeen(entry.isIntersecting));
+    // While a page starts, several reports can arrive at once, and only the last one is true.
+    const watcher = new IntersectionObserver((entries) => setSeen(entries[entries.length - 1].isIntersecting));
     watcher.observe(box.current);
     return () => watcher.disconnect();
   }, []);
